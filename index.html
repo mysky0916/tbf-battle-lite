@@ -1,0 +1,2278 @@
+<!DOCTYPE html>
+<!--
+  ==========================================================
+  TBF BATTLE LITE
+  ORIGINAL SYSTEM DESIGN / PRODUCT SIGNATURE
+  Designed & Developed by: TBF佬暹森
+  Brand line: A TBF佬暹森 ORIGINAL
+  ==========================================================
+-->
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="TBF佬暹森">
+  <meta name="creator" content="TBF佬暹森">
+  <meta name="application-name" content="TBF Battle Lite">
+  <meta name="description" content="TBF Battle Lite - A TBF佬暹森 Original tournament control system.">
+  <title>TBF Battle Lite v0.6｜TBF佬暹森品牌版</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Shojumaru&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #d97706; }
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #fef08a 0%, #f59e0b 50%, #b45309 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .gold-border-glow { box-shadow: 0 0 24px rgba(217, 119, 6, .14); }
+    .tree-viewport { position: relative; overflow: auto; padding: 16px; max-height: 72vh; }
+    .tree-container { display: flex; flex-direction: row; gap: 44px; min-width: max-content; align-items: stretch; }
+    .round-column { display: flex; flex-direction: column; justify-content: space-around; min-width: 245px; gap: 8px; }
+    .match-card { min-height: 86px; }
+    .tab-active { background: linear-gradient(90deg,#d97706,#f59e0b); color:#09090b; border-color:#f59e0b !important; }
+    .status-dot { width:8px; height:8px; border-radius:999px; display:inline-block; }
+    .pulse-live { animation: livePulse 1.4s ease-in-out infinite; }
+    @keyframes livePulse { 0%,100%{opacity:.45} 50%{opacity:1} }
+    @keyframes slotSlot { 0% { transform: translateY(0); } 100% { transform: translateY(-50%); } }
+    .toast { animation: toastIn .18s ease-out; }
+    @keyframes toastIn { from { transform:translateY(8px); opacity:0 } to { transform:none; opacity:1 } }
+    .role-chip { box-shadow: inset 0 0 0 1px rgba(245,158,11,.16); }
+    .progress-track { background: linear-gradient(90deg, rgba(39,39,42,.9), rgba(24,24,27,.9)); }
+    .progress-fill { background: linear-gradient(90deg,#d97706,#fbbf24); transition: width .35s ease; }
+    .public-table-live { box-shadow: 0 0 28px rgba(244,63,94,.10); }
+    .bracket-summary { background: linear-gradient(90deg, rgba(217,119,6,.10), rgba(24,24,27,.72)); }
+    .bye-hidden-note { border-style:dashed; }
+    .judge-focus { box-shadow: 0 0 36px rgba(245,158,11,.12); }
+    body.public-mode header { position: static; }
+    @media (max-width: 640px) {
+      .tree-viewport { max-height: 66vh; padding: 8px; }
+      .round-column { min-width: 210px; }
+    }
+
+    /* Animated intro cover */
+    .cover-stage {
+      background:
+        radial-gradient(circle at 20% 20%, rgba(251,191,36,.18), transparent 28%),
+        radial-gradient(circle at 80% 18%, rgba(56,189,248,.16), transparent 28%),
+        radial-gradient(circle at 50% 75%, rgba(217,119,6,.16), transparent 30%),
+        linear-gradient(135deg, #05070d 0%, #0b1020 45%, #120a05 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .cover-stage::before,
+    .cover-stage::after {
+      content: '';
+      position: absolute;
+      inset: -20%;
+      pointer-events: none;
+    }
+    .cover-stage::before {
+      background:
+        linear-gradient(transparent 49%, rgba(255,255,255,.04) 50%, transparent 51%),
+        linear-gradient(90deg, transparent 49%, rgba(255,255,255,.035) 50%, transparent 51%);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(circle at center, black 35%, transparent 95%);
+      animation: coverGridDrift 22s linear infinite;
+      opacity: .55;
+    }
+    .cover-stage::after {
+      background: radial-gradient(circle at center, rgba(255,255,255,.16) 0%, transparent 52%);
+      animation: coverGlowPulse 4.2s ease-in-out infinite;
+      opacity: .8;
+    }
+    .cover-particles {
+      position:absolute; inset:0; overflow:hidden; pointer-events:none;
+      background-image:
+        radial-gradient(circle at 10% 20%, rgba(255,255,255,.8) 0 1.2px, transparent 1.4px),
+        radial-gradient(circle at 25% 80%, rgba(255,255,255,.55) 0 1px, transparent 1.2px),
+        radial-gradient(circle at 78% 30%, rgba(255,255,255,.7) 0 1.2px, transparent 1.4px),
+        radial-gradient(circle at 82% 72%, rgba(255,255,255,.6) 0 1px, transparent 1.2px),
+        radial-gradient(circle at 52% 14%, rgba(255,255,255,.7) 0 1px, transparent 1.2px),
+        radial-gradient(circle at 62% 88%, rgba(255,255,255,.45) 0 1px, transparent 1.2px),
+        radial-gradient(circle at 38% 42%, rgba(251,191,36,.8) 0 1.3px, transparent 1.5px),
+        radial-gradient(circle at 68% 55%, rgba(56,189,248,.85) 0 1.3px, transparent 1.5px);
+      animation: coverStarsFloat 18s linear infinite;
+      opacity:.72;
+    }
+    .cover-orb-wrap { position:relative; width:240px; height:240px; }
+    .cover-orb-core {
+      position:absolute; inset:40px; border-radius:999px;
+      background: radial-gradient(circle at 35% 30%, #fde68a 0%, #f59e0b 40%, #7c2d12 100%);
+      display:flex; align-items:center; justify-content:center;
+      box-shadow:0 0 30px rgba(245,158,11,.28), 0 0 90px rgba(245,158,11,.18);
+      animation: coverCoreFloat 3.8s ease-in-out infinite;
+    }
+    .cover-orb-core::after{
+      content:''; position:absolute; inset:10px; border-radius:999px;
+      border:1px solid rgba(255,255,255,.25);
+      box-shadow: inset 0 0 40px rgba(255,255,255,.18);
+    }
+    .cover-ring,
+    .cover-ring-2,
+    .cover-ring-3 {
+      position:absolute; inset:0; border-radius:999px; border:1px solid rgba(255,255,255,.16);
+    }
+    .cover-ring { animation: coverSpin 12s linear infinite; }
+    .cover-ring-2 { inset:14px; border-color: rgba(251,191,36,.28); animation: coverSpinReverse 9s linear infinite; }
+    .cover-ring-3 { inset:28px; border-color: rgba(56,189,248,.22); animation: coverSpin 7s linear infinite; }
+    .cover-ring::before,
+    .cover-ring-2::before,
+    .cover-ring-3::before {
+      content:''; position:absolute; width:18px; height:18px; border-radius:999px;
+      background:linear-gradient(135deg,#fff,#fbbf24); top:-9px; left:50%; transform:translateX(-50%);
+      box-shadow:0 0 18px rgba(255,255,255,.35);
+    }
+    .cover-emblem-text {
+      font-family:'Shojumaru','Permanent Marker',cursive,sans-serif;
+      color:#111827; text-align:center; font-size:1.15rem; line-height:1.35; letter-spacing:.12em; z-index:1;
+      text-shadow:0 2px 14px rgba(255,255,255,.18);
+    }
+    .cover-title {
+      font-family:'Permanent Marker','Shojumaru',cursive,sans-serif;
+      font-size:clamp(2.6rem, 8vw, 5.4rem);
+      line-height:1.05;
+      color:#fff7ed;
+      text-shadow:0 0 18px rgba(245,158,11,.18), 0 0 40px rgba(245,158,11,.1);
+      animation: coverRiseIn .9s cubic-bezier(.2,.9,.25,1) both;
+    }
+    .cover-subtitle,
+    .cover-kicker,
+    .cover-desc,
+    .cover-cta-group,
+    .cover-mini-actions,
+    .cover-footer-note { animation: coverFadeUp .8s ease both; }
+    .cover-subtitle { animation-delay:.18s; }
+    .cover-kicker { animation-delay:.28s; }
+    .cover-desc { animation-delay:.38s; }
+    .cover-cta-group { animation-delay:.48s; }
+    .cover-mini-actions { animation-delay:.58s; }
+    .cover-footer-note { animation-delay:.68s; }
+    .cover-chip {
+      display:inline-flex; align-items:center; gap:.5rem; padding:.45rem .9rem; border-radius:999px;
+      border:1px solid rgba(251,191,36,.28); background:rgba(9,9,11,.45); color:#fcd34d;
+      font-size:.72rem; font-weight:900; letter-spacing:.24em;
+      box-shadow:0 0 20px rgba(245,158,11,.08);
+      backdrop-filter: blur(8px);
+    }
+    .cover-desc-panel {
+      background:linear-gradient(180deg, rgba(10,14,24,.72), rgba(9,9,11,.5));
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:1.4rem; padding:1rem 1.2rem;
+      box-shadow:0 0 30px rgba(0,0,0,.18);
+      backdrop-filter: blur(10px);
+    }
+    .cover-cta-main {
+      background:linear-gradient(90deg,#f59e0b,#fbbf24);
+      color:#09090b; font-weight:900; letter-spacing:.1em;
+      box-shadow:0 0 24px rgba(245,158,11,.28);
+      animation: coverCtaPulse 2.2s ease-in-out infinite;
+    }
+    .cover-cta-secondary {
+      background:rgba(255,255,255,.05); color:#f5f5f5; border:1px solid rgba(255,255,255,.14);
+      backdrop-filter: blur(10px);
+    }
+    @keyframes coverGridDrift { 0%{transform:translate3d(0,0,0)} 100%{transform:translate3d(42px,42px,0)} }
+    @keyframes coverGlowPulse { 0%,100%{transform:scale(1);opacity:.72} 50%{transform:scale(1.08);opacity:1} }
+    @keyframes coverStarsFloat { 0%{transform:translateY(0)} 50%{transform:translateY(-12px)} 100%{transform:translateY(0)} }
+    @keyframes coverSpin { from{transform:rotate(0)} to{transform:rotate(360deg)} }
+    @keyframes coverSpinReverse { from{transform:rotate(360deg)} to{transform:rotate(0)} }
+    @keyframes coverCoreFloat { 0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(-10px) scale(1.02)} }
+    @keyframes coverRiseIn { from{opacity:0;transform:translateY(20px) scale(.96)} to{opacity:1;transform:none} }
+    @keyframes coverFadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:none} }
+    @keyframes coverCtaPulse { 0%,100%{transform:translateY(0); box-shadow:0 0 22px rgba(245,158,11,.25)} 50%{transform:translateY(-2px); box-shadow:0 0 34px rgba(245,158,11,.42)} }
+    #coverPage.cover-leaving {animation:coverFadeOut .58s cubic-bezier(.4,0,.2,1) forwards;pointer-events:none}
+    @keyframes coverFadeOut {0%{opacity:1;clip-path:circle(150% at 50% 50%)}100%{opacity:0;clip-path:circle(0% at 50% 50%)}}
+    body.cover-open {overflow:hidden}
+
+    /* Countdown transition into director control */
+    #countdownOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at center, rgba(245,158,11,.18), transparent 30%),
+        linear-gradient(135deg,#020617,#09090b 55%,#1c0b02);
+      overflow: hidden;
+    }
+    #countdownOverlay.active { display:flex; }
+    #countdownOverlay::before {
+      content:'';
+      position:absolute; inset:-30%;
+      background:
+        repeating-conic-gradient(from 0deg, rgba(255,255,255,.035) 0deg 1deg, transparent 1deg 12deg);
+      animation: countdownSpinBg 12s linear infinite;
+      mask-image: radial-gradient(circle at center, black 0 38%, transparent 70%);
+    }
+    .countdown-ring {
+      position:absolute;
+      width:min(72vw,560px);
+      aspect-ratio:1;
+      border-radius:999px;
+      border:1px solid rgba(251,191,36,.25);
+      box-shadow:0 0 50px rgba(245,158,11,.12), inset 0 0 50px rgba(245,158,11,.06);
+      animation: countdownRingPulse 1s ease-in-out infinite;
+    }
+    .countdown-ring::before,.countdown-ring::after{
+      content:''; position:absolute; border-radius:999px; inset:7%;
+      border:1px solid rgba(56,189,248,.14);
+    }
+    .countdown-ring::after{ inset:16%; border-color:rgba(255,255,255,.08); }
+    #countdownNumber {
+      position:relative;
+      z-index:2;
+      font-family:'Shojumaru','Permanent Marker',cursive,sans-serif;
+      font-size:clamp(6rem,24vw,14rem);
+      line-height:1;
+      color:#fef3c7;
+      text-shadow:0 0 22px rgba(245,158,11,.55),0 0 70px rgba(245,158,11,.22);
+      transform:scale(.65);
+      opacity:0;
+    }
+    #countdownNumber.pop { animation: countdownPop .72s cubic-bezier(.15,.8,.2,1) both; }
+    #countdownLabel {
+      position:absolute;
+      bottom:12vh;
+      z-index:2;
+      font-weight:900;
+      font-size:.78rem;
+      letter-spacing:.35em;
+      color:#a1a1aa;
+      text-align:center;
+    }
+    @keyframes countdownPop {
+      0%{transform:scale(.55);opacity:0;filter:blur(10px)}
+      35%{transform:scale(1.12);opacity:1;filter:blur(0)}
+      100%{transform:scale(.9);opacity:.15}
+    }
+    @keyframes countdownRingPulse {
+      0%,100%{transform:scale(.96);opacity:.55}
+      50%{transform:scale(1.03);opacity:1}
+    }
+    @keyframes countdownSpinBg { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+
+
+    /* TBF佬暹森 Original brand identity */
+    .tbf-brand-mark {display:inline-flex;align-items:center;gap:.45rem;border:1px solid rgba(245,158,11,.28);background:linear-gradient(90deg,rgba(120,53,15,.24),rgba(24,24,27,.76));color:#fcd34d;border-radius:999px;padding:.42rem .72rem;font-size:.68rem;line-height:1;font-weight:900;letter-spacing:.06em;white-space:nowrap;box-shadow:inset 0 0 0 1px rgba(255,255,255,.02),0 0 20px rgba(245,158,11,.06)}
+    .tbf-brand-signature {font-family:'Permanent Marker','Shojumaru',cursive,sans-serif;letter-spacing:.04em}
+    .tbf-brand-footer {border-top:1px solid rgba(63,63,70,.55);color:#71717a;text-align:center;font-size:.69rem;padding:1.25rem .75rem 2rem;letter-spacing:.08em}
+    .tbf-brand-footer strong {color:#d4d4d8}
+    .tbf-watermark {position:absolute;right:14px;bottom:10px;z-index:5;pointer-events:none;font-size:10px;font-weight:900;letter-spacing:.08em;color:rgba(251,191,36,.55);text-shadow:0 1px 3px rgba(0,0,0,.65)}
+
+    /* TBF Battle Lite v0.4 simplified UI */
+    body.lite-simple .lite-advanced-only { display:none !important; }
+    body.lite-simple #tab-log { display:none !important; }
+    .lite-card {
+      background:linear-gradient(180deg,rgba(24,24,27,.94),rgba(9,9,11,.94));
+      border:1px solid rgba(63,63,70,.8);
+      border-radius:1rem;
+    }
+    .lite-step-badge {
+      width:2rem;height:2rem;border-radius:999px;
+      display:inline-flex;align-items:center;justify-content:center;
+      background:linear-gradient(135deg,#d97706,#fbbf24);
+      color:#09090b;font-weight:900;
+    }
+    .lite-primary {
+      background:linear-gradient(90deg,#d97706,#f59e0b);
+      color:#09090b;font-weight:900;
+      box-shadow:0 0 24px rgba(217,119,6,.15);
+    }
+    .lite-secondary {
+      background:#18181b;border:1px solid #3f3f46;color:#e4e4e7;font-weight:800;
+    }
+    .lite-room-code {
+      letter-spacing:.12em;
+      font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+    }
+
+    .public-subtab-active {background:linear-gradient(90deg,#d97706,#f59e0b)!important;color:#09090b!important;border-color:#f59e0b!important}
+    .public-tree-viewport {position:relative;overflow:auto;max-height:72vh;padding:12px}
+    .public-tree-container {display:flex;flex-direction:row;gap:34px;min-width:max-content;align-items:stretch}
+    .public-round-column {display:flex;flex-direction:column;justify-content:space-around;min-width:220px;gap:8px}
+  </style>
+</head>
+<body class="bg-black text-amber-100 min-h-screen font-sans selection:bg-amber-500 selection:text-black">
+  <section id="coverPage" class="hidden fixed inset-0 z-[100] cover-stage text-white items-center justify-center px-5 overflow-auto">
+    <div class="cover-particles"></div>
+    <div class="relative w-full max-w-6xl py-10 md:py-16">
+      <div class="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-8 lg:gap-12 items-center">
+        <div class="flex justify-center lg:justify-end">
+          <div class="cover-orb-wrap">
+            <div class="cover-ring"></div>
+            <div class="cover-ring-2"></div>
+            <div class="cover-ring-3"></div>
+            <div class="cover-orb-core">
+              <div class="cover-emblem-text">TBF<br>BATTLE<br>LITE</div>
+            </div>
+          </div>
+        </div>
+        <div class="text-center lg:text-left">
+          <div class="cover-kicker">
+            <span class="cover-chip">ANIMATED OPENING · TOURNAMENT CONTROL</span>
+            <div class="mt-3 text-[11px] font-black tracking-[.24em] text-zinc-400">A <span class="tbf-brand-signature text-amber-300">TBF佬暹森</span> ORIGINAL</div>
+          </div>
+          <h1 class="cover-title mt-5">天賦螺賽事系統<br>Battle Lite</h1>
+          <div class="cover-subtitle mt-4 text-sm md:text-base font-black tracking-[.28em] text-amber-300/90">SINGLE ELIMINATION · LIVE CALLING · MULTI EVENT</div>
+          <div class="cover-desc mt-6 cover-desc-panel max-w-2xl mx-auto lg:mx-0">
+            <div class="text-base md:text-lg font-black text-white">動畫封面 → 進入比賽控制頁</div>
+            <p class="mt-2 text-sm md:text-base text-zinc-300 leading-7">適合現場開賽展示。先播放品牌感封面，再由主辦人一鍵進入控制頁面。保留單淘汰、派台、候賽叫號與獨立賽事房間，讓不同主辦可同時進行、互不干擾。</p>
+          </div>
+          <div class="cover-cta-group mt-8 flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
+            <button onclick="startBattleCountdown()" class="cover-cta-main px-8 py-4 rounded-full text-base md:text-lg active:scale-95 transition-all duration-300">準備好就開始</button>
+            <button onclick="enterOnlineSetup()" class="cover-cta-secondary px-6 py-4 rounded-full text-sm font-black active:scale-95 transition-all duration-300">加入既有賽事</button>
+            <button onclick="enterBattleSystem('public')" class="cover-cta-secondary px-6 py-4 rounded-full text-sm font-black active:scale-95 transition-all duration-300">公開賽程模式</button>
+          </div>
+          <div class="cover-mini-actions mt-7 grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-3xl mx-auto lg:mx-0">
+            <div class="rounded-2xl border border-white/10 bg-white/5 px-4 py-3"><div class="text-xs font-black text-amber-300">① 動畫封面</div><div class="text-[11px] text-zinc-400 mt-1">開場更有儀式感</div></div>
+            <div class="rounded-2xl border border-white/10 bg-white/5 px-4 py-3"><div class="text-xs font-black text-amber-300">② 進控制頁</div><div class="text-[11px] text-zinc-400 mt-1">直接管理賽事流程</div></div>
+            <div class="rounded-2xl border border-white/10 bg-white/5 px-4 py-3"><div class="text-xs font-black text-amber-300">③ 即時叫號</div><div class="text-[11px] text-zinc-400 mt-1">派台與候賽同步顯示</div></div>
+          </div>
+          <div class="cover-footer-note mt-6 text-[11px] text-zinc-500 leading-6">如果是從主辦連結、裁判連結或公開看板連結進入，系統仍會自動略過封面，直接進入對應頁面。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="countdownOverlay" aria-hidden="true">
+    <div class="countdown-ring"></div>
+    <div id="countdownNumber">3</div>
+    <div id="countdownLabel">TBF BATTLE LITE v0.6 · MATCH CONTROL INITIALIZING</div>
+  </section>
+
+  <header class="sticky top-0 z-30 px-4 md:px-6 py-4 bg-zinc-950/95 backdrop-blur border-b border-amber-900/40 shadow-2xl">
+    <div class="max-w-[1800px] mx-auto flex flex-wrap justify-between items-center gap-3">
+      <div>
+        <div class="flex items-center gap-3 flex-wrap">
+          <span class="px-2.5 py-1 rounded text-[10px] font-black bg-amber-500/10 border border-amber-500/30 text-amber-400 tracking-wider">TBF BATTLE LITE</span>
+          <span class="tbf-brand-mark">✦ Designed by <span class="tbf-brand-signature">TBF佬暹森</span></span>
+          <h1 id="displayTitle" class="text-2xl md:text-3xl font-black tracking-wide gold-gradient-text">2026 第一屆對決賽</h1>
+        </div>
+        <p class="text-xs text-zinc-400 mt-1">SINGLE ELIMINATION · QUICK SETUP · LIVE CALLING</p>
+      </div>
+      <div class="flex flex-wrap gap-2 items-center">
+        <button onclick="switchTab('online')" class="bg-amber-950/60 hover:bg-amber-900 border border-amber-800/60 rounded-lg px-3 py-2 text-xs font-black text-amber-300">🔗 分享賽事</button>
+        <button onclick="toggleLiteAdvanced()" id="liteAdvancedToggle" class="bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-xs font-bold text-zinc-400">⚙ 進階</button>
+
+        <div class="lite-advanced-only role-chip bg-black border border-zinc-800 rounded-xl p-1 flex gap-1 items-center">
+          <select id="viewModeInput" onchange="changeViewMode()" class="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1.5 text-xs font-black text-amber-200">
+            <option value="director">🛠️ 賽事長</option><option value="judge">⚔️ 裁判</option><option value="public">📺 公開看板</option>
+          </select>
+          <select id="judgeTableInput" onchange="changeJudgeTable()" class="hidden bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1.5 text-xs font-black text-sky-200"></select>
+          <button onclick="copyViewLink()" class="bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1.5 text-xs font-bold text-zinc-300">🔗 分享連結</button>
+        </div>
+        <button id="cloudHeaderBadge" onclick="switchTab('online')" class="lite-advanced-only bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-[11px] font-black text-zinc-400">● 單機模式</button>
+        <div id="directorHeaderActions" class="lite-advanced-only flex flex-wrap gap-2">
+          <button onclick="undoLastAction()" class="bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 px-3 py-2 rounded-lg font-bold text-xs">↩ 撤銷</button>
+          <button onclick="saveProgress(true)" class="bg-zinc-900 hover:bg-zinc-800 text-amber-400 border border-amber-700/50 px-3 py-2 rounded-lg font-bold text-xs">💾 儲存</button>
+          <button onclick="exportBackup()" class="bg-zinc-900 hover:bg-zinc-800 text-sky-300 border border-sky-900/60 px-3 py-2 rounded-lg font-bold text-xs">⬇ 備份 JSON</button>
+          <label class="bg-zinc-900 hover:bg-zinc-800 text-sky-300 border border-sky-900/60 px-3 py-2 rounded-lg font-bold text-xs cursor-pointer">⬆ 還原 JSON<input id="backupInput" type="file" accept=".json,application/json" class="hidden" onchange="importBackup(event)"></label>
+          <button onclick="resetAll()" class="bg-zinc-900 hover:bg-rose-950 text-rose-400 border border-rose-900/50 px-3 py-2 rounded-lg font-bold text-xs">🔄 重設</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1800px] mx-auto p-4 md:p-6 space-y-5">
+    <section id="statsSection" class="grid grid-cols-2 md:grid-cols-6 gap-3">
+      <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3"><div class="text-[10px] text-zinc-500">參賽人數</div><div id="statPlayers" class="text-2xl font-black text-amber-300">0</div></div>
+      <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3"><div class="text-[10px] text-zinc-500">總場次</div><div id="statMatches" class="text-2xl font-black">0</div></div>
+      <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3"><div class="text-[10px] text-zinc-500">已完成</div><div id="statCompleted" class="text-2xl font-black text-emerald-400">0</div></div>
+      <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3"><div class="text-[10px] text-zinc-500">剩餘場次</div><div id="statRemaining" class="text-2xl font-black text-rose-300">0</div></div>
+      <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3"><div class="text-[10px] text-zinc-500">可立即開打</div><div id="statReady" class="text-2xl font-black text-sky-300">0</div></div>
+      <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3"><div class="text-[10px] text-zinc-500">戰鬥台</div><div id="statTables" class="text-2xl font-black text-violet-300">4</div></div>
+    </section>
+
+    <nav id="directorNav" class="flex gap-2 overflow-x-auto pb-1">
+      <button data-tab="setup" onclick="switchTab('setup')" class="tab-btn tab-active whitespace-nowrap bg-zinc-950 border border-zinc-800 px-4 py-2 rounded-lg font-black text-sm">① 建立賽事</button>
+      <button data-tab="control" onclick="switchTab('control')" class="tab-btn whitespace-nowrap bg-zinc-950 border border-zinc-800 px-4 py-2 rounded-lg font-black text-sm">② 比賽控制</button>
+      <button data-tab="bracket" onclick="switchTab('bracket')" class="tab-btn whitespace-nowrap bg-zinc-950 border border-zinc-800 px-4 py-2 rounded-lg font-black text-sm">③ 對戰樹</button>
+      <button data-tab="log" onclick="switchTab('log')" class="lite-advanced-only tab-btn whitespace-nowrap bg-zinc-950 border border-zinc-800 px-4 py-2 rounded-lg font-black text-sm">賽務紀錄</button>
+      <button data-tab="online" onclick="switchTab('online')" class="tab-btn whitespace-nowrap bg-zinc-950 border border-zinc-800 px-4 py-2 rounded-lg font-black text-sm">④ 分享賽事</button>
+    </nav>
+
+    <section id="tab-setup" class="tab-panel space-y-5">
+      <div class="lite-card p-4 border border-emerald-900/40">
+        <div class="flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <div class="text-[10px] font-black tracking-[.22em] text-emerald-400">TBF BATTLE LITE v0.5</div>
+            <div class="font-black text-lg mt-1">建立一次，系統自動產生獨立賽事房間</div>
+            <div class="text-xs text-zinc-500 mt-1">正式接上 Lite Firebase 後，每一場賽事都會使用不同 Event / Room ID，不會和其他主辦人的賽事互相覆蓋。</div>
+          </div>
+          <div id="liteFirebaseReadyBadge" class="rounded-full px-3 py-2 text-[11px] font-black bg-zinc-900 border border-zinc-700 text-zinc-400">● Lite Firebase 尚未內建</div>
+        </div>
+      </div>
+      <div class="bg-zinc-950 p-5 rounded-2xl border border-amber-900/30 gold-border-glow space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div class="md:col-span-2">
+            <label class="block text-xs font-bold text-amber-500 mb-1">賽事標題</label>
+            <div class="flex gap-2">
+              <input type="text" id="titleInput" value="2026 第一屆對決賽" oninput="markTitleDirty()" onkeydown="if(event.key==='Enter'){event.preventDefault();applyTournamentTitle()}" class="flex-1 p-2.5 bg-zinc-900 border border-zinc-800 rounded-lg text-sm text-amber-100 focus:outline-none focus:border-amber-500">
+              <button onclick="applyTournamentTitle()" class="bg-amber-500 hover:bg-amber-400 text-black font-black px-4 rounded-lg text-xs whitespace-nowrap">套用標題</button>
+            </div>
+            <div id="titleApplyHint" class="text-[10px] text-zinc-600 mt-1">目前標題已套用</div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-amber-500 mb-1">戰鬥台數量</label>
+            <select id="tableCountInput" onchange="updateTableCount()" class="w-full p-2.5 bg-zinc-900 border border-zinc-800 rounded-lg text-sm">
+              <option value="1">1 台</option><option value="2">2 台</option><option value="3">3 台</option><option value="4" selected>4 台</option>
+              <option value="5">5 台</option><option value="6">6 台</option><option value="7">7 台</option><option value="8">8 台</option>
+              <option value="9">9 台</option><option value="10">10 台</option><option value="12">12 台</option>
+            </select>
+            <div class="flex gap-1 mt-2">
+              <button onclick="quickSetTableCount(1)" class="flex-1 bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-[10px] font-bold">1台</button>
+              <button onclick="quickSetTableCount(2)" class="flex-1 bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-[10px] font-bold">2台</button>
+              <button onclick="quickSetTableCount(4)" class="flex-1 bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-[10px] font-bold">4台</button>
+              <button onclick="quickSetTableCount(8)" class="flex-1 bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-[10px] font-bold">8台</button>
+            </div>
+          </div>
+          <div class="lite-advanced-only">
+            <label class="block text-xs font-bold text-amber-500 mb-1">種子保護</label>
+            <select id="seedCountInput" class="w-full p-2.5 bg-zinc-900 border border-zinc-800 rounded-lg text-sm">
+              <option value="0" selected>不設種子</option><option value="2">前 2 名</option><option value="4">前 4 名</option><option value="8">前 8 名</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-amber-500 mb-1">每場目標分數</label>
+            <select id="targetScoreInput" onchange="updateTargetScore()" class="w-full p-2.5 bg-zinc-900 border border-zinc-800 rounded-lg text-sm">
+              <option value="0">不限制</option><option value="3">先到 3 分</option><option value="4" selected>先到 4 分</option><option value="5">先到 5 分</option><option value="7">先到 7 分</option>
+            </select>
+          </div>
+          <div class="lite-advanced-only">
+            <label class="block text-xs font-bold text-amber-500 mb-1">對戰樹顯示</label>
+            <label class="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2.5 text-xs font-bold flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="smartByeDisplayInput" checked onchange="toggleSmartByeDisplay()"> 智慧隱藏輪空卡
+            </label>
+          </div>
+          <div class="lite-advanced-only md:col-span-2 flex items-end">
+            <div class="w-full bg-zinc-900/60 border border-zinc-800 rounded-xl px-3 py-2.5 text-xs text-zinc-400">V3.3：輪空規則維持標準單淘汰，但預設不讓大量 BYE 卡佔滿畫面；需要稽核時可隨時關閉智慧顯示。</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-3 items-end">
+          <div>
+            <label class="block text-xs font-bold text-amber-500 mb-1">參賽名單 <span class="text-zinc-500 font-normal">（每行一人；相容「姓名」或「姓名|圖片網址」）</span></label>
+            <textarea id="playerInput" rows="7" class="w-full p-3 bg-zinc-900 border border-zinc-800 rounded-lg text-sm text-zinc-200 focus:outline-none focus:border-amber-500" placeholder="王小明&#10;陳小華&#10;DT老鄧|https://example.com/avatar.jpg"></textarea>
+            <div id="inputHint" class="text-[11px] text-zinc-500 mt-1">尚未載入名單</div>
+          </div>
+          <div class="flex lg:flex-col gap-2 flex-wrap">
+            <label class="lite-advanced-only cursor-pointer bg-zinc-900 hover:bg-zinc-800 text-sky-300 border border-sky-900/60 px-4 py-2.5 rounded-lg text-sm font-bold text-center">📄 匯入 CSV<input id="csvInput" type="file" accept=".csv,text/csv" class="hidden" onchange="importCSV(event)"></label>
+            <button onclick="validateRoster()" class="lite-advanced-only bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 px-4 py-2.5 rounded-lg text-sm font-bold">🔎 檢查名單</button>
+            <button onclick="triggerDraftAnimation()" class="bg-zinc-900 hover:bg-zinc-800 text-amber-300 border border-amber-800/50 px-4 py-2.5 rounded-lg text-sm font-bold">🎰 公開抽籤</button>
+            <button onclick="initTournament()" class="bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 text-black font-black px-5 py-2.5 rounded-lg text-sm shadow-lg">⚔️ 建立賽事</button>
+          </div>
+        </div>
+
+        <div class="lite-advanced-only bg-black/40 border border-zinc-800 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap justify-between gap-3 items-center">
+            <div><div class="font-black text-amber-300">✅ 報到管理</div><div class="text-[11px] text-zinc-500 mt-1">需要現場檢錄時使用；若不載入報到名單，建立賽事會直接使用文字框內全部選手。</div></div>
+            <div class="flex gap-2 flex-wrap">
+              <button onclick="loadRosterForCheckin()" class="bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 px-3 py-2 rounded-lg text-xs font-bold">載入報到名單</button>
+              <button onclick="setAllCheckin(true)" class="bg-emerald-950 hover:bg-emerald-900 border border-emerald-800 text-emerald-300 px-3 py-2 rounded-lg text-xs font-bold">全部報到</button>
+              <button onclick="setAllCheckin(false)" class="bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 px-3 py-2 rounded-lg text-xs font-bold">全部取消</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-2">
+            <input id="checkinSearch" oninput="renderCheckinList()" class="bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm" placeholder="搜尋姓名或戰隊">
+            <div id="checkinSummary" class="bg-zinc-900 border border-zinc-800 rounded-lg px-4 py-2 text-xs text-zinc-400 flex items-center">尚未載入</div>
+          </div>
+          <div id="checkinList" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 max-h-72 overflow-auto"></div>
+        </div>
+
+        <div class="bg-black/40 border border-zinc-800 rounded-2xl p-4 flex flex-wrap justify-between gap-3 items-center">
+          <div>
+            <div class="font-black text-amber-300">🔐 抽籤完整性</div>
+            <div id="draftIntegrityText" class="text-[11px] text-zinc-500 mt-1">尚未建立正式籤表</div>
+          </div>
+          <div class="flex gap-2 flex-wrap">
+            <button id="bracketLockBtn" onclick="toggleBracketLock()" class="bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 px-3 py-2 rounded-lg text-xs font-bold">🔒 鎖定籤表</button>
+            <button onclick="copyDraftProof()" class="bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 px-3 py-2 rounded-lg text-xs font-bold">📋 複製抽籤證明</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div class="bg-zinc-900/70 border border-zinc-800 rounded-xl p-3"><span class="text-emerald-400 font-black">✓ V3.2</span> 輪空會平均分散並自動晉級，不產生 BYE vs BYE。</div>
+          <div class="bg-zinc-900/70 border border-zinc-800 rounded-xl p-3"><span class="text-emerald-400 font-black">✓ V3.2</span> 修改前輪賽果會清除受影響的後續結果，避免幽靈晉級。</div>
+          <div class="bg-zinc-900/70 border border-zinc-800 rounded-xl p-3"><span class="text-amber-400 font-black">單敗優先</span> 雙敗功能暫不開放，避免使用未完成邏輯。</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-control" class="tab-panel hidden space-y-5">
+      <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4 flex flex-wrap justify-between gap-3 items-center">
+        <div>
+          <div class="text-sm font-black text-amber-300">現場賽務控制台</div>
+          <div class="text-xs text-zinc-500 mt-1">空台會自動取得最前面的「可開打」場次；裁判完成賽果後立即補下一場。</div>
+        </div>
+        <div class="flex gap-2 flex-wrap items-center">
+          <label class="flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-bold"><input type="checkbox" id="autoDispatchToggle" checked onchange="toggleAutoDispatch()"> 自動派台</label>
+          <button onclick="dispatchMatches()" class="bg-sky-950 hover:bg-sky-900 text-sky-300 border border-sky-800 px-3 py-2 rounded-lg text-xs font-bold">⚡ 立即派台</button>
+          <button onclick="releaseAllTables()" class="bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 px-3 py-2 rounded-lg text-xs font-bold">清空派台</button>
+        </div>
+      </div>
+
+      <div id="tableGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4">
+          <div class="flex justify-between items-center mb-3"><h3 class="font-black text-amber-300">📣 候賽區</h3><span id="waitingCount" class="text-xs text-zinc-500">0 場</span></div>
+          <div id="waitingList" class="space-y-2"></div>
+        </div>
+        <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4">
+          <div class="flex justify-between items-center mb-3"><h3 class="font-black text-amber-300">✅ 最近完成</h3><span class="text-xs text-zinc-500">最新 10 場</span></div>
+          <div id="recentResults" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-bracket" class="tab-panel hidden space-y-4">
+      <section id="winnerBanner" class="hidden bg-gradient-to-r from-amber-950/80 via-zinc-900 to-zinc-950 border border-amber-500/60 p-5 rounded-xl text-center gold-border-glow">
+        <h2 class="text-xs font-extrabold text-amber-400 tracking-widest uppercase">🏆 總冠軍 GRAND CHAMPION</h2>
+        <div id="winnerText" class="text-3xl font-black gold-gradient-text mt-1"></div>
+      </section>
+
+      <div id="directorBracketSummary" class="bracket-summary border border-amber-900/40 rounded-2xl px-4 py-3 text-xs text-amber-200"></div>
+
+      <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4 flex flex-wrap justify-between gap-3 items-center">
+        <div class="text-xs text-zinc-500">點擊選手可由賽事長直接判定勝者。若變更既有結果，系統會提示並清除受影響下游賽果。</div>
+        <button onclick="downloadImage()" class="bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 text-black px-4 py-2 rounded-lg font-black text-xs">📸 匯出對戰樹 PNG</button>
+      </div>
+
+      <section class="bg-zinc-950 rounded-2xl border border-zinc-800/80 p-2 md:p-4 overflow-hidden">
+        <div id="treeCaptureArea" class="relative bg-zinc-950 p-3 md:p-6 rounded-2xl w-full">
+          <div class="tbf-watermark">A TBF佬暹森 ORIGINAL</div>
+          <div class="text-center mb-5">
+            <h2 id="captureTitle" class="text-2xl md:text-3xl font-black gold-gradient-text tracking-wider">2026 第一屆對決賽</h2>
+            <p class="text-[10px] text-zinc-500 tracking-widest mt-1">SINGLE ELIMINATION TOURNAMENT · TBF BATTLE LITE</p>
+          </div>
+          <div class="tree-viewport"><div id="treeContainer" class="tree-container"></div></div>
+          <div class="mt-5 pt-3 border-t border-zinc-900 flex flex-wrap justify-between gap-2 items-center text-[10px] text-zinc-500 font-mono">
+            <div>PRO MATCH LOG <span id="timestampDisplay" class="ml-2 text-amber-500/80"></span></div>
+            <div>GENERATED BY TBF BATTLE LITE</div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section id="tab-log" class="tab-panel hidden space-y-4">
+      <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4 flex justify-between gap-3 items-center flex-wrap">
+        <div><h3 class="font-black text-amber-300">賽務稽核紀錄</h3><p class="text-xs text-zinc-500 mt-1">記錄建表、派台、賽果、修改與還原，方便現場追查。</p></div>
+        <button onclick="exportResultsCSV()" class="bg-zinc-900 hover:bg-zinc-800 text-emerald-300 border border-emerald-900/60 px-3 py-2 rounded-lg text-xs font-bold">📊 匯出賽果 CSV</button>
+      </div>
+      <div id="auditLog" class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4 space-y-2"></div>
+    </section>
+
+    <section id="tab-online" class="tab-panel hidden space-y-5">
+      <div class="lite-card p-5 gold-border-glow">
+        <div class="flex flex-wrap justify-between gap-4 items-start">
+          <div>
+            <div class="text-xs text-amber-500 font-black tracking-widest">SHARE TOURNAMENT</div>
+            <h2 class="text-2xl font-black mt-1">④ 分享賽事</h2>
+            <p class="text-sm text-zinc-400 mt-2 max-w-3xl">Lite 版只要記住一件事：每場比賽都有自己的賽事代碼。建立房間後，直接把公開連結／QR 給參賽者即可。</p>
+          </div>
+          <div id="cloudStatusPill" class="rounded-full px-3 py-1.5 text-[11px] font-black bg-zinc-900 border border-zinc-700 text-zinc-400">● 尚未連線</div>
+        </div>
+
+        <div class="mt-5 grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-3">
+          <div class="bg-black/40 border border-zinc-800 rounded-xl px-4 py-3">
+            <div class="text-[10px] text-zinc-500 font-bold">賽事代碼</div>
+            <div id="liteRoomCodeDisplay" class="lite-room-code text-xl md:text-2xl font-black text-amber-300 mt-1">尚未建立</div>
+          </div>
+          <div class="flex flex-wrap gap-2 items-stretch">
+            <button onclick="litePrepareRoom()" class="lite-secondary px-4 py-3 rounded-xl text-xs">🎲 產生代碼</button>
+            <button onclick="liteCreateRoom()" class="lite-primary px-5 py-3 rounded-xl text-xs">☁️ 建立線上賽事</button>
+          </div>
+        </div>
+
+        <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+          <button onclick="liteCopyDirectorLink()" class="lite-secondary rounded-xl px-4 py-4 text-left">
+            <div class="text-amber-300 text-xs font-black">🛠️ 主辦入口</div>
+            <div class="text-[11px] text-zinc-500 mt-1">收藏自己用，不要公開</div>
+          </button>
+          <button onclick="liteCopyPublicLink()" class="lite-secondary rounded-xl px-4 py-4 text-left">
+            <div class="text-sky-300 text-xs font-black">📺 公開賽程</div>
+            <div class="text-[11px] text-zinc-500 mt-1">複製連結給選手／家長</div>
+          </button>
+          <button onclick="liteShowPublicQr()" class="lite-secondary rounded-xl px-4 py-4 text-left">
+            <div class="text-emerald-300 text-xs font-black">▦ 公開 QR</div>
+            <div class="text-[11px] text-zinc-500 mt-1">現場立牌、大螢幕使用</div>
+          </button>
+        </div>
+
+        <div id="liteCloudHint" class="mt-4 text-[11px] text-zinc-500">目前可單機使用。正式上線只差把新的 TBF Battle Lite Firebase Config 內建進此檔案。</div>
+      </div>
+
+      <div class="lite-advanced-only grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4 space-y-4">
+          <div><h3 class="font-black text-amber-300">① Firebase + Anonymous Auth</h3><p class="text-[11px] text-zinc-500 mt-1">V3.3 安全模式需完整 Firebase Web Config（apiKey、projectId、databaseURL）。Web Config 本身不是密碼，真正權限由 Authentication + Database Rules 控制。</p></div>
+          <textarea id="firebaseConfigInput" rows="5" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-xs font-mono text-zinc-300" placeholder='{"apiKey":"...","authDomain":"YOUR-PROJECT.firebaseapp.com","projectId":"YOUR-PROJECT","databaseURL":"https://YOUR-PROJECT-default-rtdb.asia-southeast1.firebasedatabase.app","appId":"..."}'></textarea>
+          <div class="flex gap-2 flex-wrap">
+            <button onclick="saveFirebaseConfig()" class="bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 px-3 py-2 rounded-lg text-xs font-bold">💾 儲存設定</button>
+            <button onclick="testFirebaseConfig()" class="bg-sky-950 hover:bg-sky-900 border border-sky-800 text-sky-300 px-3 py-2 rounded-lg text-xs font-bold">🧪 測試設定</button>
+            <button onclick="clearFirebaseConfig()" class="bg-zinc-900 hover:bg-rose-950 border border-rose-900/50 text-rose-300 px-3 py-2 rounded-lg text-xs font-bold">清除設定</button>
+          </div>
+        </div>
+
+        <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4 space-y-4">
+          <div><h3 class="font-black text-amber-300">② 賽事房間</h3><p class="text-[11px] text-zinc-500 mt-1">房間代碼使用高熵隨機值，避免被輕易猜中。建立房間會把目前賽事上傳；加入房間則以雲端資料為準。</p></div>
+          <div class="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-2">
+            <input id="roomIdInput" class="bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm font-mono uppercase" placeholder="例如 TBF-7K3M9Q2X">
+            <button onclick="generateRoomIdToInput()" class="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs font-bold">🎲 產生代碼</button>
+          </div>
+          <div class="flex gap-2 flex-wrap">
+            <button onclick="connectCloud(true)" class="bg-gradient-to-r from-amber-600 to-amber-500 text-black px-4 py-2 rounded-lg text-xs font-black">☁️ 建立／覆寫房間</button>
+            <button onclick="connectCloud(false)" class="bg-sky-950 border border-sky-800 text-sky-300 px-4 py-2 rounded-lg text-xs font-black">🔗 加入房間</button>
+            <button onclick="disconnectCloud()" class="bg-zinc-900 border border-zinc-700 px-4 py-2 rounded-lg text-xs font-bold">離開雲端</button>
+          </div>
+          <div id="cloudDetail" class="text-[11px] text-zinc-500">目前使用單機資料。</div>
+        </div>
+      </div>
+
+      <div class="lite-advanced-only bg-zinc-950 border border-zinc-800 rounded-2xl p-4 space-y-4">
+        <div class="flex flex-wrap justify-between gap-3 items-center"><div><h3 class="font-black text-amber-300">③ 角色入口</h3><p class="text-[11px] text-zinc-500 mt-1">連線後可直接產生各角色網址／QR。裁判網址會固定到指定戰鬥台；公開網址只顯示看板。</p></div><button onclick="toggleFullscreen()" class="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs font-bold">⛶ 全螢幕看板</button></div>
+        <div id="roleLinkGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3"></div>
+      </div>
+
+      <div class="lite-advanced-only grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <div class="bg-zinc-950 border border-emerald-900/50 rounded-2xl p-4 space-y-3">
+          <div class="flex justify-between gap-3 items-center"><div><h3 class="font-black text-emerald-300">④ 權限安全</h3><p class="text-[11px] text-zinc-500 mt-1">賽事長主控、裁判限指定戰鬥台、公開看板唯讀。</p></div><div id="securityStatusPill" class="rounded-full px-3 py-1.5 text-[11px] font-black bg-zinc-900 border border-zinc-700 text-zinc-400">● 尚未啟用</div></div>
+          <div id="securityDetail" class="text-xs text-zinc-400 leading-6">使用完整 Firebase Config 並發布 V3.3 相容 Rules 後即可啟用。</div>
+          <div class="flex gap-2 flex-wrap"><button onclick="copySecurityRules()" class="bg-emerald-950 border border-emerald-800 text-emerald-300 px-3 py-2 rounded-lg text-xs font-bold">📋 複製 Firebase Rules</button><button onclick="rotateRoomInvites()" class="bg-zinc-900 border border-zinc-700 px-3 py-2 rounded-lg text-xs font-bold">🔑 重發邀請金鑰</button></div>
+          <div class="text-[10px] text-amber-600">重發後，舊角色連結與既有裁判授權會失效。</div>
+        </div>
+        <div class="bg-zinc-950 border border-sky-900/50 rounded-2xl p-4">
+          <div class="flex justify-between gap-3 items-center"><div><h3 class="font-black text-sky-300">⑤ 工作人員在線</h3><p class="text-[11px] text-zinc-500 mt-1">賽事長與各戰鬥台裁判即時連線狀態。</p></div><span id="presenceCount" class="text-xs text-zinc-500">0 在線</span></div>
+          <div id="presenceGrid" class="grid grid-cols-1 md:grid-cols-2 gap-2 mt-3"></div>
+        </div>
+      </div>
+
+      <div class="lite-advanced-only grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4">
+          <h3 class="font-black text-amber-300">同步設計</h3>
+          <div class="mt-3 space-y-2 text-xs text-zinc-400">
+            <div>✓ 雲端採「欄位差異更新」，不是整包資料覆蓋。</div>
+            <div>✓ 安全模式下裁判不直接改主賽事 state，而是提交賽果請求，由賽事長端核發。</div>
+            <div>✓ 主賽事 state 僅賽事長可寫；4 位裁判可同時回報，不互相覆蓋。</div>
+            <div>✓ 失去網路時仍保留本機資料，恢復後可重新加入房間。</div>
+          </div>
+        </div>
+        <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4">
+          <h3 class="font-black text-amber-300">現場建議</h3>
+          <div class="mt-3 text-xs text-zinc-400 leading-6">賽事長電腦保持開啟並使用「賽事長」模式；4 位裁判各自掃自己的戰鬥台 QR；大螢幕開「公開看板」。正式使用請啟用 Anonymous Authentication 並套用 V3.2 Firebase Rules；若仍使用測試規則，角色權限不具真正保護效果。</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-judge" class="tab-panel hidden space-y-5">
+      <div class="bg-zinc-950 border border-amber-900/40 rounded-2xl p-4 judge-focus">
+        <div class="flex flex-wrap justify-between gap-3 items-center">
+          <div><div class="text-xs text-amber-500 font-black tracking-widest">JUDGE CONSOLE</div><h2 id="judgeTitle" class="text-2xl font-black mt-1">1 號戰鬥台裁判</h2><p class="text-xs text-zinc-500 mt-1">只處理本台賽果；送出後系統會自動補下一場。</p></div>
+          <div id="judgeSyncBadge" class="text-[11px] rounded-full px-3 py-1.5 bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">● 即時讀取中</div>
+        </div>
+      </div>
+      <div id="judgePanel"></div>
+      <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4">
+        <div class="font-black text-amber-300 mb-3">下一批候賽</div>
+        <div id="judgeWaiting" class="grid grid-cols-1 md:grid-cols-3 gap-2"></div>
+      </div>
+    </section>
+
+    <section id="tab-public" class="tab-panel hidden space-y-5">
+      <div class="text-center py-3">
+        <div class="text-[11px] tracking-[.3em] text-amber-500 font-black">LIVE TOURNAMENT BOARD</div>
+        <h2 id="publicTitle" class="text-3xl md:text-5xl font-black gold-gradient-text mt-2">2026 第一屆對決賽</h2>
+        <div id="publicMeta" class="text-xs text-zinc-500 mt-2"></div>
+      </div>
+
+      <nav class="sticky top-2 z-20 mx-auto w-fit max-w-full flex gap-1 p-1 bg-zinc-950/95 backdrop-blur border border-zinc-800 rounded-xl overflow-x-auto shadow-2xl">
+        <button data-public-tab="live" onclick="setPublicSubView('live')" class="public-subtab public-subtab-active whitespace-nowrap border border-zinc-800 bg-zinc-900 rounded-lg px-4 py-2 text-xs font-black">🔴 LIVE</button>
+        <button data-public-tab="bracket" onclick="setPublicSubView('bracket')" class="public-subtab whitespace-nowrap border border-zinc-800 bg-zinc-900 rounded-lg px-4 py-2 text-xs font-black">🌳 對戰樹</button>
+        <button data-public-tab="player" onclick="setPublicSubView('player')" class="public-subtab whitespace-nowrap border border-zinc-800 bg-zinc-900 rounded-lg px-4 py-2 text-xs font-black">🔎 選手查詢</button>
+        <button data-public-tab="results" onclick="setPublicSubView('results')" class="public-subtab whitespace-nowrap border border-zinc-800 bg-zinc-900 rounded-lg px-4 py-2 text-xs font-black">✅ 賽果</button>
+      </nav>
+
+      <div id="public-view-live" class="public-subview space-y-5">
+        <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4">
+          <div class="flex justify-between text-xs mb-2"><span class="font-black text-amber-300">賽事進度</span><span id="publicProgressText" class="text-zinc-400">0 / 0</span></div>
+          <div class="h-3 rounded-full overflow-hidden progress-track"><div id="publicProgressBar" class="h-full progress-fill" style="width:0%"></div></div>
+        </div>
+        <div id="publicChampion" class="hidden bg-gradient-to-r from-amber-950 via-zinc-900 to-amber-950 border border-amber-500/50 rounded-2xl p-6 text-center gold-border-glow"></div>
+        <div>
+          <div class="flex justify-between items-end mb-3"><div><h3 class="text-xl font-black text-amber-300">⚔️ 現在進行</h3><p class="text-xs text-zinc-500">請選手留意自己的戰鬥台</p></div><div id="publicLiveCount" class="text-xs text-zinc-500"></div></div>
+          <div id="publicTableGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+        </div>
+        <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4">
+          <div class="flex justify-between items-center mb-3"><h3 class="font-black text-amber-300">📣 下一批候賽</h3><span id="publicWaitingCount" class="text-xs text-zinc-500"></span></div>
+          <div id="publicWaiting" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <div id="public-view-bracket" class="public-subview hidden space-y-3">
+        <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4 flex flex-wrap justify-between gap-3 items-center">
+          <div><div class="font-black text-amber-300">🌳 完整對戰樹</div><div class="text-xs text-zinc-500 mt-1">左右滑動查看全部輪次；此頁為唯讀，不會誤觸賽果。</div></div>
+          <button onclick="setPublicSubView('live')" class="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs font-bold">回 LIVE</button>
+        </div>
+        <div class="bg-zinc-950 border border-zinc-800 rounded-2xl overflow-hidden">
+          <div class="public-tree-viewport"><div id="publicBracketSummary" class="bracket-summary border border-amber-900/40 rounded-xl px-4 py-3 text-xs text-amber-200 mb-3"></div>
+          <div id="publicTreeContainer" class="public-tree-container"></div></div>
+        </div>
+      </div>
+
+      <div id="public-view-player" class="public-subview hidden">
+        <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4 max-w-3xl mx-auto">
+          <h3 class="font-black text-amber-300 mb-3">🔎 查詢選手</h3>
+          <div class="flex gap-2"><input id="publicPlayerSearch" oninput="renderPlayerLookup()" class="flex-1 bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm" placeholder="輸入姓名或戰隊"><button onclick="document.getElementById('publicPlayerSearch').value='';renderPlayerLookup()" class="bg-zinc-900 border border-zinc-700 rounded-lg px-3 text-xs">清除</button></div>
+          <div id="publicPlayerResult" class="mt-3 text-sm text-zinc-500">輸入選手名稱即可查看目前狀態。</div>
+        </div>
+      </div>
+
+      <div id="public-view-results" class="public-subview hidden">
+        <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4">
+          <div class="font-black text-amber-300 mb-3">✅ 最新賽果</div>
+          <div id="publicRecentResults" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="tbf-brand-footer">
+    <div>TBF BATTLE LITE · ORIGINAL TOURNAMENT SYSTEM</div>
+    <div class="mt-1">Designed & Developed by <strong class="tbf-brand-signature">TBF佬暹森</strong></div>
+  </footer>
+
+  <div id="draftModal" class="fixed inset-0 bg-black/90 backdrop-blur-md hidden justify-center items-center z-50 p-4">
+    <div class="bg-zinc-900 border border-amber-500/50 rounded-2xl p-8 max-w-md w-full text-center shadow-2xl gold-border-glow">
+      <h3 class="text-xl font-black gold-gradient-text mb-2">🎰 現場抽籤打亂中...</h3>
+      <p class="text-xs text-zinc-400 mb-6">LIVE DRAFT IN PROGRESS</p>
+      <div class="h-24 bg-zinc-950 border border-amber-500/30 rounded-xl overflow-hidden relative flex justify-center items-center mb-6">
+        <div id="slotContent" class="text-2xl font-black text-amber-300"></div>
+      </div>
+      <div class="text-xs text-zinc-500 pulse-live">正在建立公平隨機籤序...</div>
+    </div>
+  </div>
+
+  <div id="qrModal" class="fixed inset-0 bg-black/90 backdrop-blur-md hidden justify-center items-center z-50 p-4" onclick="if(event.target===this)closeQrModal()">
+    <div class="bg-zinc-950 border border-amber-500/40 rounded-2xl p-6 max-w-sm w-full text-center gold-border-glow">
+      <div id="qrTitle" class="font-black text-xl text-amber-300">角色連結</div>
+      <div id="qrBox" class="bg-white rounded-xl p-4 inline-block my-4"></div>
+      <div id="qrUrlText" class="text-[10px] text-zinc-500 break-all"></div>
+      <div class="flex gap-2 mt-4"><button onclick="copyCurrentQrUrl()" class="flex-1 bg-amber-500 text-black rounded-lg py-2 text-xs font-black">複製網址</button><button onclick="closeQrModal()" class="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg py-2 text-xs font-bold">關閉</button></div>
+    </div>
+  </div>
+
+  <div id="toastArea" class="fixed right-4 bottom-4 z-50 space-y-2 max-w-sm"></div>
+
+  <script>
+    // TBF Battle Lite: retains V3.3 tournament engine while simplifying the public UI.
+    // Next stage: auto-create isolated event rooms and remove judge/submission UI from default flow.
+    const STORAGE_KEY = 'tbf_battle_system_v3';
+    const LEGACY_STORAGE_KEY = 'tbf_battle_system_v2';
+    const CLIENT_PREFS_KEY = 'tbf_battle_system_v3_client';
+    const CLOUD_CONFIG_KEY = 'tbf_battle_system_v3_firebase';
+    const SECURITY_VAULT_KEY = 'tbf_battle_system_v31_security_vault';
+    const APP_VERSION = '3.3';
+    const BYE_ID = '__BYE__';
+    let state = makeEmptyState();
+    let undoStack = [];
+    let clientPrefs = loadClientPrefs();
+    let currentQrUrl = '';
+
+    /* =========================================================
+       TBF Battle Lite v0.6
+       正式上線時只需把新的 Lite Firebase Web Config 貼在這裡一次。
+       一般使用者不會看到或操作 Firebase。
+       ========================================================= */
+    const TBF_LITE_FIREBASE_CONFIG = null;
+    // 範例：
+    // const TBF_LITE_FIREBASE_CONFIG = {
+    //   apiKey: "YOUR_API_KEY",
+    //   authDomain: "YOUR_PROJECT.firebaseapp.com",
+    //   projectId: "YOUR_PROJECT",
+    //   databaseURL: "https://YOUR_PROJECT-default-rtdb.asia-southeast1.firebasedatabase.app",
+    //   appId: "YOUR_APP_ID"
+    // };
+
+    const LITE_ROOM_ROOT = 'tbfLiteRooms';
+
+    const cloud = { connected:false, connecting:false, secure:false, ownerUid:'', ref:null, roomRef:null, metaRef:null, secretsRef:null, membersRef:null, submissionsRef:null, presenceRef:null, db:null, app:null, auth:null, uid:'', role:'public', tableId:null, roomId:'', lastFlat:{}, applying:false, pushTimer:null, lastError:'', lastSyncAt:null, heartbeat:null, pendingMatchIds:new Set() };
+
+    function makeEmptyState() {
+      return {
+        version: 3.3,
+        title: '2026 第一屆對決賽',
+        players: [],
+        rosterDraft: [],
+        rosterSourceText: '',
+        initialSlots: [],
+        rounds: [],
+        bracketSize: 0,
+        tableCount: 4,
+        tables: makeTables(4),
+        autoDispatch: true,
+        seedCount: 0,
+        targetScore: 4,
+        smartByeDisplay: true,
+        createdAt: null,
+        draftId: null,
+        draftSeed: null,
+        draftHistory: [],
+        bracketLocked: false,
+        tournamentStatus: 'setup',
+        securityMode: 'role-gated',
+        revision: 0,
+        updatedAt: null,
+        audit: []
+      };
+    }
+
+    function makeTables(count) {
+      return Array.from({length: count}, (_, i) => ({ id: i + 1, currentMatchId: null, enabled: true }));
+    }
+
+
+    function loadClientPrefs() {
+      try {
+        const x=JSON.parse(localStorage.getItem(CLIENT_PREFS_KEY)||'{}');
+        return { viewMode:['director','judge','public'].includes(x.viewMode)?x.viewMode:'director', judgeTableId:Number(x.judgeTableId)||1, roomId:x.roomId||'', cloudEnabled:!!x.cloudEnabled, accessKey:x.accessKey||'' };
+      } catch(_) { return {viewMode:'director',judgeTableId:1,roomId:'',cloudEnabled:false,accessKey:''}; }
+    }
+
+    function saveClientPrefs() { try{ localStorage.setItem(CLIENT_PREFS_KEY,JSON.stringify(clientPrefs)); }catch(_){} }
+
+    function normalizeState(data) {
+      const base=makeEmptyState(); const s={...base,...(data||{})}; s.version=3.3;
+      s.players=Array.isArray(s.players)?s.players:[]; s.rosterDraft=Array.isArray(s.rosterDraft)?s.rosterDraft:[]; s.initialSlots=Array.isArray(s.initialSlots)?s.initialSlots:[]; s.rounds=Array.isArray(s.rounds)?s.rounds:[]; s.audit=Array.isArray(s.audit)?s.audit:[]; s.draftHistory=Array.isArray(s.draftHistory)?s.draftHistory:[];
+      s.tables=Array.isArray(s.tables)?s.tables:makeTables(Number(s.tableCount)||4); s.tableCount=Number(s.tableCount)||s.tables.length||4; s.targetScore=s.targetScore??4; s.smartByeDisplay=s.smartByeDisplay!==false; s.revision=Number(s.revision)||0;
+      s.tables.forEach((t,i)=>{t.id=Number(t.id)||i+1;if(t.enabled===undefined)t.enabled=true;if(t.currentMatchId===undefined)t.currentMatchId=null;});
+      s.rounds.flat().forEach(m=>{if(m.startedAt===undefined)m.startedAt=null;if(m.durationSeconds===undefined)m.durationSeconds=null;if(m.completedTableId===undefined)m.completedTableId=null;if(m.held===undefined)m.held=false;if(m.holdReason===undefined)m.holdReason='';if(m.updatedAt===undefined)m.updatedAt=null;});
+      delete s.viewMode; delete s.judgeTableId; return s;
+    }
+
+    function sharedStateForCloud(){ const s=JSON.parse(JSON.stringify(state)); delete s.rosterDraft; delete s.rosterSourceText; return s; }
+
+    function randomToken(len=12){ const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const bytes=new Uint8Array(len); if(crypto?.getRandomValues)crypto.getRandomValues(bytes); else for(let i=0;i<len;i++)bytes[i]=Math.floor(Math.random()*256); return Array.from(bytes,b=>chars[b%chars.length]).join(''); }
+    function generateRoomId(){ return `TBF-L-${randomToken(10)}`; }
+
+    let liteAdvanced=false;
+    function toggleLiteAdvanced(){
+      liteAdvanced=!liteAdvanced;
+      document.body.classList.toggle('lite-simple',!liteAdvanced);
+      const b=document.getElementById('liteAdvancedToggle');
+      if(b)b.textContent=liteAdvanced?'← 返回簡易':'⚙ 進階';
+    }
+
+    function renderLiteFirebaseReady(){
+      const b=document.getElementById('liteFirebaseReadyBadge');
+      if(!b)return;
+      const ok=!!getFirebaseConfig()?.databaseURL;
+      b.textContent=ok?'● Lite Firebase 已就緒':'● Lite Firebase 尚未內建';
+      b.className='rounded-full px-3 py-2 text-[11px] font-black bg-zinc-900 border '+(ok?'border-emerald-700 text-emerald-300':'border-zinc-700 text-zinc-400');
+    }
+
+    function refreshLiteShare(){
+      renderLiteFirebaseReady();
+      const room=(cloud.roomId||clientPrefs.roomId||document.getElementById('roomIdInput')?.value||'').trim();
+      const d=document.getElementById('liteRoomCodeDisplay');
+      if(d)d.textContent=room||'尚未建立';
+      const h=document.getElementById('liteCloudHint');
+      if(h){
+        if(cloud.connected) h.textContent=`已連線：${room}｜所有分享連結都只會讀取這一場賽事。`;
+        else if(getFirebaseConfig()?.databaseURL) h.textContent='Firebase 已就緒。產生代碼後按「建立線上賽事」即可。';
+        else h.textContent='目前可單機使用。正式上線只差把新的 TBF Battle Lite Firebase Config 內建進此檔案。';
+      }
+    }
+    function litePrepareRoom(){
+      if(!document.getElementById('roomIdInput').value.trim())generateRoomIdToInput();
+      refreshLiteShare();
+      toast('已產生獨立賽事代碼','success');
+    }
+
+    async function autoCreateLiteRoomAfterTournament(){
+      if(cloud.connecting || cloud.connected) return;
+      const roomInput=document.getElementById('roomIdInput');
+      const room=generateRoomId();
+      roomInput.value=room;
+      clientPrefs.roomId=room;
+      saveClientPrefs();
+      refreshLiteShare();
+      try{
+        await connectCloud(true);
+        refreshLiteShare();
+        if(cloud.connected) toast(`線上賽事已建立：${room}`,'success');
+      }catch(_){}
+    }
+
+    async function liteCreateRoom(){
+      if(!document.getElementById('roomIdInput').value.trim())generateRoomIdToInput();
+      refreshLiteShare();
+      if(!getFirebaseConfig()?.databaseURL){
+        toast('Lite Firebase 尚未設定；目前先以單機模式使用','error');
+        toggleLiteAdvanced();
+        setTimeout(()=>document.getElementById('firebaseConfigInput')?.scrollIntoView({behavior:'smooth',block:'center'}),80);
+        return;
+      }
+      await connectCloud(true);
+      refreshLiteShare();
+    }
+    async function liteCopyDirectorLink(){
+      const room=(cloud.roomId||clientPrefs.roomId||document.getElementById('roomIdInput')?.value||'').trim();
+      if(!room)return toast('請先產生／建立賽事代碼','error');
+      try{await navigator.clipboard.writeText(buildRoleUrl('director'));toast('主辦入口已複製','success')}catch(_){toast('無法自動複製','error')}
+    }
+    async function liteCopyPublicLink(){
+      const room=(cloud.roomId||clientPrefs.roomId||document.getElementById('roomIdInput')?.value||'').trim();
+      if(!room)return toast('請先產生／建立賽事代碼','error');
+      try{await navigator.clipboard.writeText(buildRoleUrl('public'));toast('公開賽程連結已複製','success')}catch(_){toast('無法自動複製','error')}
+    }
+    function liteShowPublicQr(){
+      const room=(cloud.roomId||clientPrefs.roomId||document.getElementById('roomIdInput')?.value||'').trim();
+      if(!room)return toast('請先產生／建立賽事代碼','error');
+      showRoleQr('public',null);
+    }
+
+    function generateRoomIdToInput(){ const id=generateRoomId(); document.getElementById('roomIdInput').value=id; clientPrefs.roomId=id; saveClientPrefs(); renderOnlinePanel(); refreshLiteShare(); }
+
+    function cyrb128(str){let h1=1779033703,h2=3144134277,h3=1013904242,h4=2773480762;for(let i=0,k;i<str.length;i++){k=str.charCodeAt(i);h1=h2^Math.imul(h1^k,597399067);h2=h3^Math.imul(h2^k,2869860233);h3=h4^Math.imul(h3^k,951274213);h4=h1^Math.imul(h4^k,2716044179)}h1=Math.imul(h3^(h1>>>18),597399067);h2=Math.imul(h4^(h2>>>22),2869860233);h3=Math.imul(h1^(h3>>>17),951274213);h4=Math.imul(h2^(h4>>>19),2716044179);return[(h1^h2^h3^h4)>>>0,(h2^h1)>>>0,(h3^h1)>>>0,(h4^h1)>>>0]}
+    function sfc32(a,b,c,d){return function(){a|=0;b|=0;c|=0;d|=0;let t=(a+b|0)+d|0;d=d+1|0;a=b^b>>>9;b=c+(c<<3)|0;c=c<<21|c>>>11;c=c+t|0;return(t>>>0)/4294967296}}
+    function seededRandom(seed){const x=cyrb128(String(seed));return sfc32(x[0],x[1],x[2],x[3]);}
+    function generateDrawSeed(){ return `${new Date().toISOString()}-${randomToken(16)}`; }
+
+    function flattenObject(value,prefix='',out={}){
+      if(value===null || typeof value!=='object'){ if(prefix)out[prefix]=value; return out; }
+      if(Array.isArray(value)){ value.forEach((v,i)=>flattenObject(v,prefix?`${prefix}/${i}`:String(i),out)); if(!value.length&&prefix)out[prefix]=[]; return out; }
+      const keys=Object.keys(value); if(!keys.length&&prefix){out[prefix]={};return out;} keys.forEach(k=>flattenObject(value[k],prefix?`${prefix}/${k}`:k,out)); return out;
+    }
+    function diffFlat(prev,next){ const updates={}; const keys=new Set([...Object.keys(prev||{}),...Object.keys(next||{})]); for(const k of keys){ if(!(k in next))updates[k]=null; else if(JSON.stringify(prev?.[k])!==JSON.stringify(next[k]))updates[k]=next[k]; } return updates; }
+
+    function isSecureFirebaseConfig(cfg){ return !!(cfg?.databaseURL && cfg?.apiKey && cfg?.projectId); }
+    function loadSecurityVault(){try{return JSON.parse(localStorage.getItem(SECURITY_VAULT_KEY)||'{}')}catch(_){return {}}}
+    function saveSecurityVault(v){try{localStorage.setItem(SECURITY_VAULT_KEY,JSON.stringify(v))}catch(_){}}
+    function getRoomVault(room=cloud.roomId||clientPrefs.roomId){const v=loadSecurityVault();return room?v[room]||null:null}
+    function storeRoomVault(room,data){const v=loadSecurityVault();v[room]={...(v[room]||{}),...data,updatedAt:nowIso()};saveSecurityVault(v)}
+    function newInviteBundle(){const judges={};for(let i=1;i<=12;i++)judges[i]=randomToken(24);return {director:randomToken(28),judges}}
+    function roleLabel(role,tableId=null){return role==='director'?'賽事長':role==='judge'?`${tableId||''}號台裁判`:'公開看板'}
+    function requireDirector(action='此操作'){if(cloud.connected&&cloud.secure&&cloud.role!=='director'){toast(`${action}僅限賽事長`,'error');return false}if(!cloud.connected&&clientPrefs.viewMode!=='director'){toast(`${action}僅限賽事長模式`,'error');return false}return true}
+    function canUseView(mode,table=null){if(!cloud.connected||!cloud.secure)return true;if(cloud.role==='director')return true;if(cloud.role==='judge')return mode==='public'||(mode==='judge'&&Number(table||clientPrefs.judgeTableId)===Number(cloud.tableId));return mode==='public'}
+    async function ensureAnonymousAuth(app){const auth=app.auth();if(auth.currentUser)return {auth,user:auth.currentUser};const c=await auth.signInAnonymously();return {auth,user:c.user}}
+    function encodeConfig(){const cfg=getFirebaseConfig();if(!cfg)return '';try{return btoa(unescape(encodeURIComponent(JSON.stringify(cfg)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}catch(_){return ''}}
+    function decodeConfig(x){try{const s=x.replace(/-/g,'+').replace(/_/g,'/'),pad=s+'='.repeat((4-s.length%4)%4);return JSON.parse(decodeURIComponent(escape(atob(pad))))}catch(_){return null}}
+
+    async function connectCloud(createNew=false){
+      const cfg=getFirebaseConfig();if(!cfg?.databaseURL)return toast('請先設定 Firebase','error');
+      if(!isSecureFirebaseConfig(cfg)){cloud.secure=false;return connectCloudLegacy(createNew)}
+      if(cloud.connecting)return;let room=(document.getElementById('roomIdInput').value||clientPrefs.roomId||'').trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'');if(!room){room=generateRoomId();document.getElementById('roomIdInput').value=room}
+      cloud.connecting=true;updateCloudStatus('connecting');
+      try{
+        disconnectCloud(false);const app=getFirebaseApp(cfg),db=app.database(),au=await ensureAnonymousAuth(app),root=db.ref(`${LITE_ROOM_ROOT}/${room}`);cloud.app=app;cloud.db=db;cloud.auth=au.auth;cloud.uid=au.user.uid;cloud.roomRef=root;cloud.metaRef=root.child('meta');cloud.ref=root.child('state');cloud.secretsRef=root.child('secrets');cloud.membersRef=root.child('members');cloud.submissionsRef=root.child('submissions');cloud.presenceRef=root.child('presence');cloud.roomId=room;cloud.secure=true;
+        if(createNew){const exists=await cloud.metaRef.once('value');if(exists.exists()&&!confirm(`房間 ${room} 已存在，仍要重新建立？`))throw new Error('已取消');const inv=newInviteBundle();await cloud.metaRef.set({ownerUid:cloud.uid,createdAt:nowIso(),version:APP_VERSION,title:state.title});cloud.ownerUid=cloud.uid;await cloud.secretsRef.set({directorToken:inv.director,judgeTokens:inv.judges});await cloud.ref.set(sharedStateForCloud());await cloud.membersRef.child(cloud.uid).set({role:'director',tableId:0,token:inv.director,joinedAt:nowIso()});storeRoomVault(room,inv);clientPrefs.accessKey=inv.director;clientPrefs.viewMode='director';cloud.role='director';cloud.tableId=null}
+        else {const meta=await cloud.metaRef.once('value');if(!meta.exists())throw new Error('找不到此房間');cloud.ownerUid=(meta.val()||{}).ownerUid||'';const desired=clientPrefs.viewMode||'public',tid=Number(clientPrefs.judgeTableId)||1,key=clientPrefs.accessKey||'';if(desired==='director'||desired==='judge'){const mr=cloud.membersRef.child(cloud.uid),old=(await mr.once('value')).val();if(old){if(old.role!==desired||(desired==='judge'&&Number(old.tableId)!==tid))throw new Error('此裝置已綁定其他角色');cloud.role=desired;cloud.tableId=desired==='judge'?tid:null}else{if(!key)throw new Error(`${roleLabel(desired,tid)}缺少邀請金鑰`);await mr.set({role:desired,tableId:desired==='judge'?tid:0,token:key,joinedAt:nowIso()});cloud.role=desired;cloud.tableId=desired==='judge'?tid:null}}else{cloud.role='public';cloud.tableId=null}const snap=await cloud.ref.once('value');if(!snap.exists())throw new Error('房間尚無賽事資料');state=normalizeState(snap.val());cloud.lastFlat=flattenObject(sharedStateForCloud())}
+        cloud.connected=true;cloud.connecting=false;cloud.lastSyncAt=nowText();clientPrefs.roomId=room;clientPrefs.cloudEnabled=true;saveClientPrefs();cloud.ref.on('value',handleCloudSnapshot);setupPresence();cloud.presenceRef.on('value',x=>renderPresence(x.val()||{}));if(cloud.role==='director')cloud.submissionsRef.on('child_added',processJudgeSubmission);renderAll();updateCloudStatus('connected');toast(`已加入安全房間 ${room}｜${roleLabel(cloud.role,cloud.tableId)}`,'success')
+      }catch(e){cloud.connected=false;cloud.connecting=false;cloud.lastError=e.message;updateCloudStatus('error');toast(`安全連線失敗：${e.message}`,'error')}
+    }
+
+    function disconnectCloud(show=true){if(cloud.secure){try{cloud.ref?.off()}catch(_){}try{cloud.presenceRef?.off()}catch(_){}try{cloud.submissionsRef?.off()}catch(_){}if(cloud.heartbeat)clearInterval(cloud.heartbeat);try{if(cloud.presenceRef&&cloud.uid)cloud.presenceRef.child(cloud.uid).remove()}catch(_){}cloud.connected=false;cloud.connecting=false;cloud.secure=false;cloud.ownerUid='';cloud.ref=null;cloud.roomRef=null;cloud.metaRef=null;cloud.secretsRef=null;cloud.membersRef=null;cloud.submissionsRef=null;cloud.presenceRef=null;cloud.db=null;cloud.app=null;cloud.auth=null;cloud.uid='';cloud.role='public';cloud.tableId=null;cloud.lastFlat={};cloud.roomId='';cloud.pendingMatchIds=new Set();clientPrefs.cloudEnabled=false;saveClientPrefs();updateCloudStatus('offline');if(show){toast('已離開安全雲端');renderOnlinePanel()}return}return disconnectCloudLegacy(show)}
+    function scheduleCloudPush(){if(cloud.connected&&cloud.secure){if(cloud.role!=='director'||cloud.applying||!cloud.ref)return;clearTimeout(cloud.pushTimer);cloud.pushTimer=setTimeout(pushCloudState,90);return}scheduleCloudPushLegacy()}
+    async function pushCloudState(){if(!(cloud.connected&&cloud.secure))return pushCloudStateLegacy();if(cloud.role!=='director'||cloud.applying||!cloud.ref)return;const next=flattenObject(sharedStateForCloud()),updates=diffFlat(cloud.lastFlat,next);if(!Object.keys(updates).length)return;try{await cloud.ref.update(updates);Object.entries(updates).forEach(([k,v])=>{if(v===null)delete cloud.lastFlat[k];else cloud.lastFlat[k]=v});cloud.lastSyncAt=nowText();updateCloudStatus('connected')}catch(e){toast(`同步失敗：${e.message}`,'error')}}
+    async function setupPresence(){if(!cloud.secure||!cloud.presenceRef||!cloud.uid)return;const r=cloud.presenceRef.child(cloud.uid);await r.set({role:cloud.role,tableId:cloud.tableId||0,label:roleLabel(cloud.role,cloud.tableId),online:true,lastSeen:firebase.database.ServerValue.TIMESTAMP});try{await r.onDisconnect().remove()}catch(_){}cloud.heartbeat=setInterval(()=>r.update({lastSeen:firebase.database.ServerValue.TIMESTAMP}),20000)}
+    function renderPresence(data={}){const box=document.getElementById('presenceGrid'),count=document.getElementById('presenceCount');if(!box)return;box.innerHTML='';const list=Object.entries(data).map(([uid,x])=>({uid,...x})).filter(x=>x.online!==false&&x.role!=='public');if(count)count.textContent=`${list.length} 在線`;list.sort((a,b)=>String(a.role).localeCompare(String(b.role))||Number(a.tableId)-Number(b.tableId)).forEach(x=>{const d=document.createElement('div');d.className='bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 flex justify-between items-center';const t=document.createElement('div');t.innerHTML=`<div class="text-sm font-black ${x.role==='director'?'text-amber-300':'text-sky-300'}"></div><div class="text-[10px] text-zinc-600">${x.uid===cloud.uid?'本裝置':'已連線'}</div>`;t.firstChild.textContent=x.label||roleLabel(x.role,x.tableId);const dot=document.createElement('span');dot.className='w-2 h-2 rounded-full bg-emerald-400';d.append(t,dot);box.appendChild(d)});if(!list.length)box.innerHTML='<div class="text-sm text-zinc-600">尚無工作人員在線</div>'}
+    async function submitSecureJudgeResult(tableId,match,winnerId,scores){if(!cloud.secure||cloud.role!=='judge'||Number(cloud.tableId)!==Number(tableId))return toast('沒有此戰鬥台裁判權限','error');if(cloud.pendingMatchIds.has(match.id))return toast('此場已送出，等待核發');try{await cloud.submissionsRef.push({uid:cloud.uid,tableId:Number(tableId),matchId:match.id,winnerId,score1:scores?scores[0]:null,score2:scores?scores[1]:null,createdAt:firebase.database.ServerValue.TIMESTAMP});cloud.pendingMatchIds.add(match.id);renderJudgeView();toast('賽果已送出，等待賽事長核發','success')}catch(e){toast(`送出失敗：${e.message}`,'error')}}
+    async function processJudgeSubmission(snap){if(!(cloud.secure&&cloud.role==='director'))return;const x=snap.val()||{};try{const tableId=Number(x.tableId);if(!Number.isInteger(tableId)||tableId<1||tableId>12)throw new Error('戰鬥台資料不合法');const table=state.tables.find(t=>t.id===tableId),m=table?.currentMatchId?findMatch(table.currentMatchId):null;if(!m||m.id!==x.matchId)throw new Error('場次已變更');if(![m.p1Id,m.p2Id].includes(x.winnerId))throw new Error('勝者資料不符');let scores=null;if((x.score1!==null&&x.score1!==undefined)||(x.score2!==null&&x.score2!==undefined)){const a=Number(x.score1),b=Number(x.score2);if(!Number.isInteger(a)||!Number.isInteger(b)||a<0||b<0||a>99||b>99)throw new Error('比分資料不合法');const winnerScore=x.winnerId===m.p1Id?a:b,loserScore=x.winnerId===m.p1Id?b:a;if(winnerScore<loserScore)throw new Error('勝者比分低於對手');scores=[a,b]}selectWinner(m.roundIndex,m.matchIndex,x.winnerId,scores,`遠端裁判／${tableId}號台`);await snap.ref.remove();toast(`已核發 ${tableId} 號台賽果`,'success')}catch(e){logAction(`拒絕遠端賽果｜${x.matchId||'-'}｜${e.message}`);try{await snap.ref.remove()}catch(_){}}}
+    function renderSecurityStatus(){const p=document.getElementById('securityStatusPill'),d=document.getElementById('securityDetail');if(!p||!d)return;if(cloud.connected&&cloud.secure){p.textContent=`● ${roleLabel(cloud.role,cloud.tableId)} 已驗證`;p.className='rounded-full px-3 py-1.5 text-[11px] font-black bg-emerald-500/10 border border-emerald-700 text-emerald-300';d.textContent='Anonymous Auth 已啟用；正式安全性仍以 Firebase Rules 是否已發布為準。'}else if(cloud.connected){p.textContent='● 相容模式（未受保護）';p.className='rounded-full px-3 py-1.5 text-[11px] font-black bg-amber-500/10 border border-amber-700 text-amber-300';d.textContent='目前只有 databaseURL，請改用完整 Firebase Config。'}else{p.textContent='● 尚未啟用';p.className='rounded-full px-3 py-1.5 text-[11px] font-black bg-zinc-900 border border-zinc-700 text-zinc-400';d.textContent='使用完整 Firebase Config 並發布 V3.3 相容 Rules 後即可啟用。'}}
+    function getFirebaseConfig(){
+      if(TBF_LITE_FIREBASE_CONFIG?.databaseURL) return TBF_LITE_FIREBASE_CONFIG;
+      try{return JSON.parse(localStorage.getItem(CLOUD_CONFIG_KEY)||'null')}catch(_){return null}
+    }
+    function saveFirebaseConfig(){ try{ const cfg=JSON.parse(document.getElementById('firebaseConfigInput').value.trim()); if(!cfg?.databaseURL)throw new Error('缺少 databaseURL'); localStorage.setItem(CLOUD_CONFIG_KEY,JSON.stringify(cfg)); toast(isSecureFirebaseConfig(cfg)?'Firebase 安全設定已儲存':'已儲存；缺 apiKey / projectId 時只會使用相容模式','success'); renderOnlinePanel(); }catch(e){toast(`設定格式錯誤：${e.message}`,'error')} }
+    function clearFirebaseConfig(){ localStorage.removeItem(CLOUD_CONFIG_KEY); document.getElementById('firebaseConfigInput').value=''; toast('已清除 Firebase 設定'); renderOnlinePanel(); }
+    async function testFirebaseConfig(){ const cfg=getFirebaseConfig(); if(!cfg?.databaseURL)return toast('請先儲存 Firebase 設定','error'); if(!window.firebase)return toast('Firebase 元件尚未載入，請確認網路','error'); if(!isSecureFirebaseConfig(cfg))return toast('目前只有相容模式設定；V3.2 安全模式還需要 apiKey 與 projectId','error'); try{const app=getFirebaseApp(cfg);await app.auth().signInAnonymously();toast('Firebase Authentication 可用','success')}catch(e){toast(`Firebase 測試失敗：${e.message}`,'error')} }
+
+    function getFirebaseApp(cfg){
+      if(!window.firebase)throw new Error('Firebase SDK 尚未載入'); const name='tbf-v31-'+btoa(unescape(encodeURIComponent(cfg.databaseURL||'db'))).replace(/[^a-z0-9]/gi,'').slice(0,20);
+      return firebase.apps.find(a=>a.name===name) || firebase.initializeApp(cfg,name);
+    }
+
+    async function connectCloudLegacy(createNew=false){
+      if(cloud.connecting)return; const cfg=getFirebaseConfig(); if(!cfg?.databaseURL)return toast('請先設定 Firebase databaseURL','error');
+      let room=(document.getElementById('roomIdInput').value||clientPrefs.roomId||'').trim().toUpperCase().replace(/[^A-Z0-9_-]/g,''); if(!room){room=generateRoomId();document.getElementById('roomIdInput').value=room;}
+      cloud.connecting=true; updateCloudStatus('connecting');
+      try{
+        disconnectCloudLegacy(false); const app=getFirebaseApp(cfg); const db=app.database(); const ref=db.ref(`${LITE_ROOM_ROOT}/${room}/state`); cloud.app=app;cloud.db=db;cloud.ref=ref;cloud.roomId=room;
+        if(createNew){ await ref.set(sharedStateForCloud()); cloud.lastFlat=flattenObject(sharedStateForCloud()); }
+        else { const snap=await ref.once('value'); if(!snap.exists())throw new Error('找不到此房間'); state=normalizeState(snap.val()); cloud.lastFlat=flattenObject(sharedStateForCloud()); localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); }
+        cloud.connected=true;cloud.connecting=false;cloud.lastSyncAt=nowText();clientPrefs.roomId=room;clientPrefs.cloudEnabled=true;saveClientPrefs();
+        ref.on('value',snap=>handleCloudSnapshot(snap));
+        logAction(`${createNew?'建立':'加入'}雲端房間 ${room}`); localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); renderAll(); updateCloudStatus('connected'); refreshLiteShare(); toast(`${createNew?'已建立':'已加入'}房間 ${room}`,'success');
+      }catch(e){cloud.connected=false;cloud.connecting=false;cloud.lastError=e.message;updateCloudStatus('error');toast(`雲端連線失敗：${e.message}`,'error')}
+    }
+
+    function disconnectCloudLegacy(show=true){ if(cloud.ref){try{cloud.ref.off()}catch(_){}} cloud.connected=false;cloud.connecting=false;cloud.ref=null;cloud.db=null;cloud.app=null;cloud.lastFlat={};cloud.roomId='';clientPrefs.cloudEnabled=false;saveClientPrefs();updateCloudStatus('offline');if(show){toast('已離開雲端，繼續使用本機資料');renderOnlinePanel();} }
+
+    function handleCloudSnapshot(snap){
+      if(!cloud.connected||!snap.exists())return; const incoming=normalizeState(snap.val()); cloud.lastFlat=flattenObject(incoming); cloud.lastSyncAt=nowText();
+      if(JSON.stringify(sharedStateForCloud())===JSON.stringify(incoming)){updateCloudStatus('connected');return;}
+      cloud.applying=true; state=incoming; localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); syncInputsFromState(); rebuildBracket(); renderAll(); cloud.applying=false; cloud.pendingMatchIds?.forEach(id=>{if(findMatch(id)?.winnerId)cloud.pendingMatchIds.delete(id)}); updateCloudStatus('connected');
+      if((!cloud.secure ? clientPrefs.viewMode==='director' : cloud.role==='director') && state.autoDispatch && getReadyMatches(false).length && state.tables.some(t=>t.enabled!==false&&!t.currentMatchId)){ dispatchMatches(false); renderAll(); saveProgress(false); }
+    }
+
+    function scheduleCloudPushLegacy(){ if(!cloud.connected||cloud.applying||!cloud.ref)return; clearTimeout(cloud.pushTimer); cloud.pushTimer=setTimeout(pushCloudStateLegacy,90); }
+    async function pushCloudStateLegacy(){
+      if(!cloud.connected||!cloud.ref||cloud.applying)return; const next=flattenObject(sharedStateForCloud()); const updates=diffFlat(cloud.lastFlat,next); if(!Object.keys(updates).length)return;
+      try{ await cloud.ref.update(updates); Object.entries(updates).forEach(([k,v])=>{if(v===null)delete cloud.lastFlat[k];else cloud.lastFlat[k]=v}); cloud.lastSyncAt=nowText();updateCloudStatus('connected'); }
+      catch(e){cloud.lastError=e.message;updateCloudStatus('error');toast(`同步失敗：${e.message}`,'error')}
+    }
+
+    function updateCloudStatus(status){
+      const pill=document.getElementById('cloudStatusPill'),head=document.getElementById('cloudHeaderBadge'); let text='● 單機模式',cls='text-zinc-400 border-zinc-700';
+      if(status==='connecting'){text='● 連線中…';cls='text-amber-300 border-amber-700'} else if(status==='connected'||cloud.connected){text=cloud.secure?`● 安全雲端 ${cloud.roomId||clientPrefs.roomId}`:`● 相容雲端 ${cloud.roomId||clientPrefs.roomId}`;cls=cloud.secure?'text-emerald-300 border-emerald-700':'text-amber-300 border-amber-700'} else if(status==='error'){text='● 雲端錯誤';cls='text-rose-300 border-rose-700'}
+      [pill,head].forEach(el=>{if(!el)return;el.textContent=text;el.className=(el===pill?'rounded-full px-3 py-1.5 text-[11px] font-black bg-zinc-900 border ':'bg-zinc-900 border rounded-lg px-3 py-2 text-[11px] font-black ')+cls});renderSecurityStatus();
+    }
+
+    function encodedDbParam(){ const cfg=getFirebaseConfig(); if(!cfg?.databaseURL)return ''; try{return btoa(unescape(encodeURIComponent(cfg.databaseURL))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}catch(_){return ''} }
+    function decodeDbParam(s){try{const x=s.replace(/-/g,'+').replace(/_/g,'/');const pad=x+'='.repeat((4-x.length%4)%4);return decodeURIComponent(escape(atob(pad)))}catch(_){return ''}}
+    function buildRoleUrl(mode='public',table=null){
+      const u=new URL(location.href);
+      u.searchParams.set('mode',mode);
+      if(mode==='judge'&&table)u.searchParams.set('table',String(table));else u.searchParams.delete('table');
+      const room=cloud.roomId||clientPrefs.roomId;
+      if(room)u.searchParams.set('room',room);
+      if(!TBF_LITE_FIREBASE_CONFIG?.databaseURL){
+        const cfg=encodeConfig();
+        if(cfg){u.searchParams.set('cfg',cfg);u.searchParams.delete('db')}
+      }else{
+        u.searchParams.delete('cfg');
+        u.searchParams.delete('db');
+      }
+      const v=getRoomVault(room);
+      let key='';
+      if(mode==='director')key=v?.director||((cloud.role==='director')?clientPrefs.accessKey:'');
+      if(mode==='judge'&&table)key=v?.judges?.[table]||((cloud.role==='judge'&&Number(cloud.tableId)===Number(table))?clientPrefs.accessKey:'');
+      if(key)u.searchParams.set('key',key);else u.searchParams.delete('key');
+      return u.href;
+    }
+
+    async function copyRoleLink(mode,table=null){try{await navigator.clipboard.writeText(buildRoleUrl(mode,table));toast('角色連結已複製','success')}catch(_){toast('無法自動複製，請用 QR 或網址列','error')} }
+    function showRoleQr(mode,table=null){currentQrUrl=buildRoleUrl(mode,table);const title=mode==='director'?'賽事長':mode==='public'?'公開看板':`${table} 號台裁判`;document.getElementById('qrTitle').textContent=title;document.getElementById('qrUrlText').textContent=currentQrUrl;const box=document.getElementById('qrBox');box.innerHTML='';if(window.QRCode)new QRCode(box,{text:currentQrUrl,width:220,height:220});else box.textContent='QR 元件未載入';const m=document.getElementById('qrModal');m.classList.remove('hidden');m.classList.add('flex'); }
+    function closeQrModal(){const m=document.getElementById('qrModal');m.classList.add('hidden');m.classList.remove('flex')}
+    async function copyCurrentQrUrl(){if(!currentQrUrl)return;try{await navigator.clipboard.writeText(currentQrUrl);toast('網址已複製','success')}catch(_){}}
+    function toggleFullscreen(){ if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.(); }
+
+    function renderOnlinePanel(){
+      setTimeout(refreshLiteShare,0);
+      const cfg=getFirebaseConfig(); const cfgInput=document.getElementById('firebaseConfigInput'); if(cfgInput && document.activeElement!==cfgInput)cfgInput.value=cfg?JSON.stringify(cfg,null,2):'';
+      const roomInput=document.getElementById('roomIdInput'); if(roomInput && document.activeElement!==roomInput)roomInput.value=cloud.roomId||clientPrefs.roomId||'';
+      const detail=document.getElementById('cloudDetail'); if(detail)detail.textContent=cloud.connected?`房間 ${cloud.roomId}｜最後同步 ${cloud.lastSyncAt||'剛剛'}｜本機修訂 ${state.revision||0}`:(cloud.lastError?`最近錯誤：${cloud.lastError}`:'目前使用單機資料。');
+      const grid=document.getElementById('roleLinkGrid'); if(grid){grid.innerHTML=''; const roles=[['director',null,'🛠️ 賽事長'],...Array.from({length:Math.min(12,state.tableCount||4)},(_,i)=>['judge',i+1,`⚔️ ${i+1}號台裁判`]),['public',null,'📺 公開看板']];roles.forEach(([mode,table,label])=>{const c=document.createElement('div');c.className='bg-zinc-900 border border-zinc-800 rounded-xl p-3';const t=document.createElement('div');t.className='font-black text-sm';t.textContent=label;const b=document.createElement('div');b.className='flex gap-2 mt-3';const cp=document.createElement('button');cp.className='flex-1 bg-black border border-zinc-700 rounded-lg py-2 text-[11px] font-bold';cp.textContent='複製連結';cp.onclick=()=>copyRoleLink(mode,table);const qr=document.createElement('button');qr.className='flex-1 bg-amber-950 border border-amber-800 text-amber-300 rounded-lg py-2 text-[11px] font-bold';qr.textContent='QR';qr.onclick=()=>showRoleQr(mode,table);b.append(cp,qr);c.append(t,b);grid.appendChild(c)});}
+      updateCloudStatus(cloud.connected?'connected':cloud.lastError?'error':'offline'); renderSecurityStatus(); if(!cloud.connected||!cloud.secure)renderPresence({});
+    }
+
+    const SECURITY_RULES_TEXT = `{
+  "rules": {
+    "tbfLiteRooms": {
+      "$room": {
+        "meta": {
+          ".read": true,
+          ".write": "auth != null && ((!data.exists() && newData.child('ownerUid').val() === auth.uid) || data.child('ownerUid').val() === auth.uid)"
+        },
+        "state": {
+          ".read": true,
+          ".write": "auth != null && (root.child('tbfRooms').child($room).child('meta').child('ownerUid').val() === auth.uid || root.child('tbfRooms').child($room).child('members').child(auth.uid).child('role').val() === 'director')"
+        },
+        "secrets": {
+          ".read": "auth != null && root.child('tbfRooms').child($room).child('meta').child('ownerUid').val() === auth.uid",
+          ".write": "auth != null && root.child('tbfRooms').child($room).child('meta').child('ownerUid').val() === auth.uid"
+        },
+        "members": {
+          "$uid": {
+            ".read": "auth != null && (auth.uid === $uid || root.child('tbfRooms').child($room).child('meta').child('ownerUid').val() === auth.uid)",
+            ".write": "auth != null && (root.child('tbfRooms').child($room).child('meta').child('ownerUid').val() === auth.uid || (auth.uid === $uid && !data.exists() && ((newData.child('role').val() === 'director' && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('directorToken').val()) || (newData.child('role').val() === 'judge' && newData.child('tableId').val() === 1 && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('judgeTokens').child('1').val()) || (newData.child('role').val() === 'judge' && newData.child('tableId').val() === 2 && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('judgeTokens').child('2').val()) || (newData.child('role').val() === 'judge' && newData.child('tableId').val() === 3 && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('judgeTokens').child('3').val()) || (newData.child('role').val() === 'judge' && newData.child('tableId').val() === 4 && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('judgeTokens').child('4').val()) || (newData.child('role').val() === 'judge' && newData.child('tableId').val() === 5 && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('judgeTokens').child('5').val()) || (newData.child('role').val() === 'judge' && newData.child('tableId').val() === 6 && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('judgeTokens').child('6').val()) || (newData.child('role').val() === 'judge' && newData.child('tableId').val() === 7 && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('judgeTokens').child('7').val()) || (newData.child('role').val() === 'judge' && newData.child('tableId').val() === 8 && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('judgeTokens').child('8').val()) || (newData.child('role').val() === 'judge' && newData.child('tableId').val() === 9 && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('judgeTokens').child('9').val()) || (newData.child('role').val() === 'judge' && newData.child('tableId').val() === 10 && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('judgeTokens').child('10').val()) || (newData.child('role').val() === 'judge' && newData.child('tableId').val() === 11 && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('judgeTokens').child('11').val()) || (newData.child('role').val() === 'judge' && newData.child('tableId').val() === 12 && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('judgeTokens').child('12').val()))))"
+          }
+        },
+        "submissions": {
+          "$sid": {
+            ".read": "auth != null && (root.child('tbfRooms').child($room).child('meta').child('ownerUid').val() === auth.uid || root.child('tbfRooms').child($room).child('members').child(auth.uid).child('role').val() === 'director')",
+            ".write": "auth != null && (root.child('tbfRooms').child($room).child('meta').child('ownerUid').val() === auth.uid || root.child('tbfRooms').child($room).child('members').child(auth.uid).child('role').val() === 'director' || (!data.exists() && root.child('tbfRooms').child($room).child('members').child(auth.uid).child('role').val() === 'judge' && newData.child('uid').val() === auth.uid && newData.child('tableId').val() === root.child('tbfRooms').child($room).child('members').child(auth.uid).child('tableId').val()))",
+            ".validate": "newData.val() === null || (newData.hasChildren(['uid','tableId','matchId','winnerId']) && newData.child('uid').isString() && newData.child('matchId').isString() && newData.child('winnerId').isString() && newData.child('tableId').isNumber() && newData.child('tableId').val() >= 1 && newData.child('tableId').val() <= 12 && (!newData.child('score1').exists() || (newData.child('score1').isNumber() && newData.child('score1').val() >= 0 && newData.child('score1').val() <= 99)) && (!newData.child('score2').exists() || (newData.child('score2').isNumber() && newData.child('score2').val() >= 0 && newData.child('score2').val() <= 99)))"
+          }
+        },
+        "presence": {
+          ".read": true,
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && (newData.val() === null || newData.child('role').val() === 'public' || (root.child('tbfRooms').child($room).child('members').child(auth.uid).child('role').val() === newData.child('role').val() && (newData.child('role').val() !== 'judge' || root.child('tbfRooms').child($room).child('members').child(auth.uid).child('tableId').val() === newData.child('tableId').val())))",
+            ".validate": "newData.val() === null || (newData.hasChildren(['role','tableId','online']) && (newData.child('role').val() === 'public' || newData.child('role').val() === 'director' || newData.child('role').val() === 'judge'))"
+          }
+        }
+      }
+    }
+  }
+}`;
+    async function copySecurityRules(){try{await navigator.clipboard.writeText(SECURITY_RULES_TEXT);toast('Firebase Rules 已複製','success')}catch(_){toast('請使用隨附 firebase-rules-v3.1.json','error')}}
+    async function rotateRoomInvites(){if(!(cloud.connected&&cloud.secure&&cloud.role==='director'))return toast('只有安全房間賽事長可重發金鑰','error');if(cloud.ownerUid&&cloud.uid!==cloud.ownerUid)return toast('只有房間建立者可以重發邀請金鑰','error');if(!confirm('舊連結與既有裁判授權都會失效，確定？'))return;const inv=newInviteBundle();try{await cloud.secretsRef.set({directorToken:inv.director,judgeTokens:inv.judges});const snap=await cloud.membersRef.once('value'),rm={};snap.forEach(c=>{if(c.key!==cloud.uid)rm[c.key]=null});if(Object.keys(rm).length)await cloud.membersRef.update(rm);await cloud.membersRef.child(cloud.uid).update({role:'director',tableId:0,token:inv.director});storeRoomVault(cloud.roomId,inv);clientPrefs.accessKey=inv.director;saveClientPrefs();renderOnlinePanel();toast('邀請金鑰已重發，舊裁判授權已撤銷','success')}catch(e){toast(`重發失敗：${e.message}`,'error')}}
+
+    function toggleBracketLock(){ if(!requireDirector('修改籤表鎖定'))return; if(!state.rounds.length)return toast('尚未建立籤表','error'); if(state.bracketLocked){if(!confirm('解除籤表鎖定後可以重新抽籤／重建賽事。確定解除？'))return;state.bracketLocked=false;logAction('🔓 解除籤表鎖定')}else{state.bracketLocked=true;logAction(`🔒 鎖定籤表｜${state.draftId||'未命名抽籤'}`)}renderDraftIntegrity();saveProgress(false); }
+    function renderDraftIntegrity(){ const txt=document.getElementById('draftIntegrityText'),btn=document.getElementById('bracketLockBtn');if(!txt||!btn)return;if(!state.rounds.length){txt.textContent='尚未建立正式籤表';btn.textContent='🔒 鎖定籤表';return;}txt.textContent=`${state.bracketLocked?'已鎖定':'未鎖定'}｜抽籤 ID：${state.draftId||'N/A'}｜Seed：${state.draftSeed||'N/A'}｜歷史 ${state.draftHistory?.length||0} 次`;btn.textContent=state.bracketLocked?'🔓 解除鎖定':'🔒 鎖定籤表'; }
+    async function copyDraftProof(){ if(!state.rounds.length)return toast('尚未建立籤表','error');const text=`${state.title}\n抽籤 ID：${state.draftId||'N/A'}\nRandom Seed：${state.draftSeed||'N/A'}\n參賽人數：${state.players.length}\n籤表：${state.bracketSize} 格\n建立時間：${state.createdAt||''}\n狀態：${state.bracketLocked?'LOCKED':'UNLOCKED'}`;try{await navigator.clipboard.writeText(text);toast('抽籤證明已複製','success')}catch(_){toast('無法自動複製','error')} }
+
+    function nowText() {
+      return new Date().toLocaleString('zh-TW', { hour12: false });
+    }
+
+    function nowIso() { return new Date().toISOString(); }
+
+    function elapsedLabel(startedAt) {
+      if (!startedAt) return '00:00';
+      const sec = Math.max(0, Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000));
+      const m = Math.floor(sec / 60); const s = sec % 60;
+      return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    }
+
+    function formatDuration(sec) {
+      if (sec === null || sec === undefined || !Number.isFinite(Number(sec))) return '';
+      const n = Math.max(0, Number(sec)); return `${Math.floor(n/60)}分${String(n%60).padStart(2,'0')}秒`;
+    }
+
+    function uid(prefix='P') {
+      if (window.crypto && crypto.randomUUID) return `${prefix}-${crypto.randomUUID()}`;
+      return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2,9)}`;
+    }
+
+    function escapeCsv(value) {
+      let s = String(value ?? '');
+      if (/^[=+\-@]/.test(s)) s = "'" + s;
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+
+    function safeAvatarUrl(url) {
+      if (!url) return '';
+      try {
+        const u = new URL(url, window.location.href);
+        if (['http:', 'https:'].includes(u.protocol)) return u.href;
+      } catch (_) {}
+      return '';
+    }
+
+    function toast(message, tone='default') {
+      const area = document.getElementById('toastArea');
+      const el = document.createElement('div');
+      const cls = tone === 'error' ? 'border-rose-700 text-rose-200' : tone === 'success' ? 'border-emerald-700 text-emerald-200' : 'border-amber-700 text-amber-100';
+      el.className = `toast bg-zinc-950 border ${cls} rounded-xl px-4 py-3 shadow-2xl text-sm`;
+      el.textContent = message;
+      area.appendChild(el);
+      setTimeout(() => el.remove(), 2800);
+    }
+
+    function logAction(message) {
+      state.audit.unshift({ time: nowText(), message });
+      state.audit = state.audit.slice(0, 300);
+    }
+
+    function pushUndo() {
+      const snapshot = JSON.stringify(state);
+      undoStack.push(snapshot);
+      if (undoStack.length > 20) undoStack.shift();
+    }
+
+    function undoLastAction() {
+      if(!requireDirector('撤銷')) return;
+      if (!undoStack.length) return toast('目前沒有可撤銷的操作');
+      state = JSON.parse(undoStack.pop());
+      logAction('↩ 已撤銷上一個賽務操作');
+      syncInputsFromState();
+      renderAll();
+      saveProgress(false);
+      toast('已撤銷上一個操作', 'success');
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('tab-active', btn.dataset.tab === tab));
+    }
+
+    function markTitleDirty(){
+      const hint=document.getElementById('titleApplyHint');
+      if(hint){hint.textContent='尚未套用變更';hint.className='text-[10px] text-amber-500 mt-1';}
+    }
+
+    function applyTournamentTitle() {
+      if(!requireDirector('修改標題')) return;
+      const input=document.getElementById('titleInput');
+      const val = input.value.trim() || '對決賽';
+      state.title = val; input.value=val;
+      document.getElementById('displayTitle').textContent = val;
+      document.getElementById('captureTitle').textContent = val;
+      const hint=document.getElementById('titleApplyHint');if(hint){hint.textContent='✓ 標題已套用並同步';hint.className='text-[10px] text-emerald-500 mt-1';}
+      logAction(`修改賽事標題：${val}`);
+      renderPublicView();
+      saveProgress(false);
+      toast('賽事標題已套用','success');
+    }
+
+    function updateTitle(){ applyTournamentTitle(); }
+
+    function quickSetTableCount(count){
+      if(!requireDirector('調整戰鬥台')) return;
+      const input=document.getElementById('tableCountInput');
+      input.value=String(count);updateTableCount();
+    }
+
+    function toggleSmartByeDisplay(){
+      if(!requireDirector('調整對戰樹顯示')) return;
+      state.smartByeDisplay=document.getElementById('smartByeDisplayInput')?.checked!==false;
+      logAction(`智慧輪空顯示：${state.smartByeDisplay?'開啟':'關閉'}`);
+      renderTree();renderPublicTree();renderBracketSummaries();saveProgress(false);
+    }
+
+    function updateTableCount() {
+      if(!requireDirector('調整戰鬥台')) return;
+      const count = Number(document.getElementById('tableCountInput').value) || 4;
+      pushUndo();
+      const assigned = state.tables.filter(t => t.currentMatchId).map(t => t.currentMatchId);
+      state.tableCount = count;
+      const oldTables = state.tables || [];
+      state.tables = makeTables(count);
+      state.tables.forEach((t, idx) => { if (oldTables[idx]) t.enabled = oldTables[idx].enabled !== false; });
+      assigned.slice(0, count).forEach((matchId, idx) => {
+        const m = findMatch(matchId);
+        if (m && !m.winnerId) {
+          state.tables[idx].currentMatchId = matchId;
+          m.tableId = idx + 1;
+          m.status = 'assigned';
+        }
+      });
+      assigned.slice(count).forEach(matchId => {
+        const m = findMatch(matchId);
+        if (m && !m.winnerId) { m.tableId = null; m.status = 'ready'; }
+      });
+      logAction(`調整戰鬥台數量為 ${count} 台`);
+      if (state.autoDispatch && (!cloud.connected || clientPrefs.viewMode==='director')) dispatchMatches(false);
+      renderAll();
+      saveProgress(false);
+    }
+
+    function updateTargetScore() {
+      if(!requireDirector('修改目標分數')) return;
+      state.targetScore = Number(document.getElementById('targetScoreInput').value) || 0;
+      logAction(`目標分數：${state.targetScore ? `先到 ${state.targetScore} 分` : '不限制'}`);
+      saveProgress(false);
+    }
+
+    function toggleAutoDispatch() {
+      if(!requireDirector('修改自動派台')) return;
+      state.autoDispatch = document.getElementById('autoDispatchToggle').checked;
+      logAction(`自動派台：${state.autoDispatch ? '開啟' : '關閉'}`);
+      if (state.autoDispatch && (!cloud.connected || clientPrefs.viewMode==='director')) dispatchMatches(false);
+      renderAll();
+      saveProgress(false);
+    }
+
+    function parseRosterText(text) {
+      const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const seen = new Map();
+      const players = [];
+      const duplicates = [];
+      for (const line of lines) {
+        const parts = line.split('|').map(s => s.trim());
+        const name = parts[0];
+        if (!name) continue;
+        const key = name.toLocaleLowerCase('zh-TW');
+        if (seen.has(key)) duplicates.push(name);
+        seen.set(key, (seen.get(key) || 0) + 1);
+        players.push({ id: uid('P'), name, avatar: safeAvatarUrl(parts[1] || ''), team: parts[2] || '' });
+      }
+      return { players, duplicates };
+    }
+
+    function loadRosterForCheckin() {
+      const text=document.getElementById('playerInput').value;
+      const parsed=parseRosterText(text);
+      if(!parsed.players.length) return toast('目前沒有可載入的選手','error');
+      const old=state.rosterDraft||[];
+      const oldMap=new Map(old.map(p=>[`${p.name}|||${p.team||''}`,p.checkedIn===true]));
+      state.rosterDraft=parsed.players.map(p=>({...p,checkedIn:oldMap.get(`${p.name}|||${p.team||''}`)||false}));
+      state.rosterSourceText=text;
+      renderCheckinList(); saveProgress(false); toast(`已載入 ${state.rosterDraft.length} 位報到名單`,'success');
+    }
+
+    function setAllCheckin(value){
+      if(!requireDirector('修改報到'))return;
+      if(!state.rosterDraft?.length) return toast('請先載入報到名單','error');
+      pushUndo(); state.rosterDraft.forEach(p=>p.checkedIn=!!value); renderCheckinList(); saveProgress(false);
+    }
+
+    function toggleCheckin(playerId){
+      if(!requireDirector('修改報到'))return;
+      const p=state.rosterDraft?.find(x=>x.id===playerId); if(!p)return; p.checkedIn=!p.checkedIn; renderCheckinList(); saveProgress(false);
+    }
+
+    function renderCheckinList(){
+      const box=document.getElementById('checkinList'),sum=document.getElementById('checkinSummary'); if(!box||!sum)return;
+      const roster=state.rosterDraft||[]; const checked=roster.filter(p=>p.checkedIn).length; sum.textContent=roster.length?`已報到 ${checked} / ${roster.length}`:'尚未載入';
+      box.innerHTML=''; if(!roster.length){box.innerHTML='<div class="text-xs text-zinc-600 py-2">載入後可在這裡逐一勾選報到。</div>';return;}
+      const q=(document.getElementById('checkinSearch')?.value||'').trim().toLocaleLowerCase('zh-TW');
+      roster.filter(p=>!q||`${p.name} ${p.team||''}`.toLocaleLowerCase('zh-TW').includes(q)).forEach((p,idx)=>{
+        const b=document.createElement('button'); b.className=`text-left border rounded-xl px-3 py-2 flex items-center gap-3 ${p.checkedIn?'bg-emerald-950/40 border-emerald-800/60':'bg-zinc-900 border-zinc-800'}`; b.onclick=()=>toggleCheckin(p.id);
+        const mark=document.createElement('div');mark.className=`w-6 h-6 rounded-md flex items-center justify-center font-black ${p.checkedIn?'bg-emerald-500 text-black':'bg-black text-zinc-700 border border-zinc-700'}`;mark.textContent=p.checkedIn?'✓':'';
+        const t=document.createElement('div');t.className='min-w-0';const n=document.createElement('div');n.className='text-sm font-black truncate';n.textContent=p.name;const sub=document.createElement('div');sub.className='text-[10px] text-zinc-500';sub.textContent=p.team||`名單 #${idx+1}`;t.append(n,sub);b.append(mark,t);box.appendChild(b);
+      });
+    }
+
+    function getTournamentRoster(){
+      const text=document.getElementById('playerInput').value;
+      if(state.rosterDraft?.length && state.rosterSourceText===text){
+        const checked=state.rosterDraft.filter(p=>p.checkedIn).map(p=>({...p}));
+        return {players:checked,duplicates:[],fromCheckin:true,totalRoster:state.rosterDraft.length};
+      }
+      const parsed=parseRosterText(text); return {...parsed,fromCheckin:false,totalRoster:parsed.players.length};
+    }
+
+    function validateRoster(showToast=true) {
+      const text = document.getElementById('playerInput').value;
+      const rawParsed = parseRosterText(text);
+      const parsed = (state.rosterDraft?.length && state.rosterSourceText===text) ? getTournamentRoster() : rawParsed;
+      const hint = document.getElementById('inputHint');
+      const target = parsed.players.length >= 2 ? getNextPowerOfTwo(parsed.players.length) : 0;
+      const byes = target ? target - parsed.players.length : 0;
+      hint.textContent = `${parsed.players.length} 位${parsed.fromCheckin ? '已報到' : '有效'}選手${parsed.duplicates.length ? `；有 ${parsed.duplicates.length} 個重複名稱（建議加編號辨識）` : ''}${target ? `；籤表 ${target} 格；輪空 ${byes} 位` : ''}`;
+      hint.className = `text-[11px] mt-1 ${parsed.duplicates.length ? 'text-rose-300' : 'text-zinc-500'}`;
+      if (showToast) toast(parsed.players.length >= 2 ? `名單檢查完成：${parsed.players.length} 人` : '至少需要 2 位選手', parsed.players.length >= 2 ? 'success' : 'error');
+      return parsed;
+    }
+
+    function shuffle(array, rng=Math.random) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function triggerDraftAnimation() {
+      if(state.bracketLocked && state.rounds.length) return toast('籤表目前已鎖定；請先解除鎖定再重抽','error');
+      validateRoster(false);
+      const parsed = getTournamentRoster();
+      if (parsed.players.length < 2) return toast(parsed.fromCheckin ? '至少需要 2 位已報到選手' : '請至少輸入 2 位參賽者', 'error');
+      const randomSeed=generateDrawSeed(); const rng=seededRandom(randomSeed);
+      const modal = document.getElementById('draftModal'); const slot = document.getElementById('slotContent'); modal.classList.remove('hidden'); modal.classList.add('flex');
+      let timer = setInterval(() => { const rand = parsed.players[Math.floor(rng() * parsed.players.length)]; slot.textContent = `⚔️ ${rand.name}`; }, 70);
+      setTimeout(() => {
+        clearInterval(timer);
+        const seedCount = Math.min(Number(document.getElementById('seedCountInput').value) || 0, parsed.players.length);
+        const fixed = parsed.players.slice(0, seedCount); const randomRest = shuffle(parsed.players.slice(seedCount), seededRandom(randomSeed)); const randomized = [...fixed, ...randomRest];
+        document.getElementById('playerInput').value = randomized.map(p => p.team?`${p.name}|${p.avatar||''}|${p.team}`:p.avatar ? `${p.name}|${p.avatar}` : p.name).join('\n');
+        modal.classList.add('hidden'); modal.classList.remove('flex');
+        const draftId = `TBF-${new Date().toISOString().slice(0,10).replace(/-/g,'')}-${randomToken(6)}`;
+        toast(`抽籤完成｜${draftId}`, 'success');
+        initTournament({ preserveOrder: true, draftId, randomSeed, lockAfterCreate:true });
+      }, 1600);
+    }
+
+    function getNextPowerOfTwo(n) {
+      let count = 2;
+      while (count < n) count *= 2;
+      return count;
+    }
+
+    function seedOrder(size) {
+      if (size === 2) return [1,2];
+      let order = [1,2];
+      for (let n = 2; n < size; n *= 2) {
+        const sum = n * 2 + 1;
+        const next = [];
+        for (const seed of order) next.push(seed, sum - seed);
+        order = next;
+      }
+      return order;
+    }
+
+    function initTournament(options={}) {
+      if(!requireDirector('建立賽事')) return;
+      if(state.bracketLocked && state.rounds.length) return toast('籤表目前已鎖定；請先解除鎖定再重建','error');
+      validateRoster(false);
+      const parsed = getTournamentRoster();
+      if (parsed.players.length < 2) return toast(parsed.fromCheckin ? '至少需要 2 位已報到選手' : '請至少輸入 2 位參賽者', 'error');
+      if (parsed.players.length > 512) return toast('目前單場上限設定為 512 人', 'error');
+      if (state.rounds.length && !confirm('重新建立賽事會清除目前所有賽果，確定繼續？')) return;
+
+      pushUndo();
+      const seedCountRaw = Number(document.getElementById('seedCountInput').value) || 0;
+      const allowedSeeds = [0,2,4,8].includes(seedCountRaw) ? seedCountRaw : 0;
+      const seedCount = Math.min(allowedSeeds, parsed.players.length);
+      const randomSeed = options.randomSeed || generateDrawSeed();
+      const orderedPlayers = options.preserveOrder
+        ? parsed.players
+        : [...parsed.players.slice(0, seedCount), ...shuffle(parsed.players.slice(seedCount), seededRandom(randomSeed))];
+      const size = getNextPowerOfTwo(orderedPlayers.length);
+      const entries = [...orderedPlayers];
+      while (entries.length < size) entries.push({ id: BYE_ID, name: 'BYE｜輪空', avatar: '', team: '' });
+      const order = seedOrder(size);
+      const slots = order.map(rank => entries[rank - 1]);
+
+      const title = document.getElementById('titleInput').value.trim() || '對決賽';
+      const tableCount = Number(document.getElementById('tableCountInput').value) || 4;
+      const preservedRoster = state.rosterDraft || [];
+      const preservedRosterText = state.rosterSourceText || '';
+      const preservedDraftHistory = state.draftHistory || [];
+      const preservedSmartByeDisplay = state.smartByeDisplay !== false;
+      state = makeEmptyState();
+      state.rosterDraft = preservedRoster;
+      state.rosterSourceText = preservedRosterText;
+      state.title = title;
+      state.players = orderedPlayers;
+      state.initialSlots = slots;
+      state.bracketSize = size;
+      state.tableCount = tableCount;
+      state.tables = makeTables(tableCount);
+      state.seedCount = seedCount;
+      state.targetScore = Number(document.getElementById('targetScoreInput').value) || 0;
+      state.smartByeDisplay = preservedSmartByeDisplay;
+      state.autoDispatch = true;
+      state.createdAt = nowText();
+      state.draftId = options.draftId || `TBF-${Date.now().toString(36).toUpperCase()}`;
+      state.draftSeed = randomSeed;
+      state.bracketLocked = !!options.lockAfterCreate;
+      state.tournamentStatus = 'live';
+      state.draftHistory = [...preservedDraftHistory, {draftId:state.draftId, seed:randomSeed, time:state.createdAt, players:orderedPlayers.length, seedCount}].slice(-20);
+
+      buildEmptyRounds();
+      rebuildBracket();
+      logAction(`建立賽事：${orderedPlayers.length} 人、${size} 格籤表、${size - orderedPlayers.length} 個輪空、${tableCount} 台${parsed.fromCheckin?'（依報到名單）':''}`);
+      if (seedCount) logAction(`啟用前 ${seedCount} 名種子保護`);
+      logAction(`抽籤證明｜${state.draftId}｜Seed ${state.draftSeed}${state.bracketLocked?'｜已鎖定':''}`);
+      dispatchMatches(false);
+      syncInputsFromState();
+      renderAll();
+      saveProgress(false);
+      switchTab('control');
+      toast(`賽事建立完成：${orderedPlayers.length} 人`, 'success');
+
+      // Lite v0.5：如果新 Firebase 已內建，建立賽事後自動建立獨立線上房間。
+      if(getFirebaseConfig()?.databaseURL){
+        setTimeout(()=>autoCreateLiteRoomAfterTournament(),180);
+      }
+    }
+
+    function buildEmptyRounds() {
+      state.rounds = [];
+      let matchCount = state.bracketSize / 2;
+      let roundIndex = 0;
+      while (matchCount >= 1) {
+        const round = [];
+        for (let i = 0; i < matchCount; i++) {
+          round.push({
+            id: `R${roundIndex + 1}M${i + 1}`,
+            roundIndex,
+            matchIndex: i,
+            p1Id: null, p2Id: null,
+            winnerId: null,
+            score1: null, score2: null,
+            status: 'pending',
+            tableId: null,
+            autoAdvance: false,
+            completedAt: null,
+            startedAt: null,
+            durationSeconds: null,
+            completedTableId: null,
+            held: false,
+            holdReason: '',
+            updatedAt: null
+          });
+        }
+        state.rounds.push(round);
+        matchCount = Math.floor(matchCount / 2);
+        roundIndex++;
+      }
+    }
+
+    function playerById(id) {
+      if (!id) return null;
+      if (id === BYE_ID) return { id: BYE_ID, name: 'BYE｜輪空', avatar: '', team: '' };
+      return state.players.find(p => p.id === id) || null;
+    }
+
+    function getWinnerId(match) {
+      return match && match.winnerId ? match.winnerId : null;
+    }
+
+    function rebuildBracket() {
+      if (!state.rounds.length) return;
+      for (let r = 0; r < state.rounds.length; r++) {
+        for (let m = 0; m < state.rounds[r].length; m++) {
+          const match = state.rounds[r][m];
+          const oldP1 = match.p1Id, oldP2 = match.p2Id;
+          if (r === 0) {
+            match.p1Id = state.initialSlots[m*2]?.id || null;
+            match.p2Id = state.initialSlots[m*2+1]?.id || null;
+          } else {
+            match.p1Id = getWinnerId(state.rounds[r-1][m*2]);
+            match.p2Id = getWinnerId(state.rounds[r-1][m*2+1]);
+          }
+
+          if ((oldP1 !== match.p1Id || oldP2 !== match.p2Id) && match.tableId) releaseMatchFromTable(match.id, false);
+
+          const participants = [match.p1Id, match.p2Id].filter(Boolean);
+          const real = participants.filter(id => id !== BYE_ID);
+          const hasBye = participants.includes(BYE_ID);
+
+          if (match.winnerId && !real.includes(match.winnerId)) {
+            match.winnerId = null;
+            match.score1 = null; match.score2 = null;
+            match.completedAt = null;
+            match.startedAt = null; match.durationSeconds = null; match.completedTableId = null;
+          }
+
+          if (match.p1Id && match.p2Id && hasBye && real.length === 1) {
+            match.winnerId = real[0];
+            match.autoAdvance = true;
+            match.status = 'complete';
+      match.updatedAt = nowIso();
+            match.tableId = null;
+            match.startedAt = null;
+            match.durationSeconds = null;
+          } else if (match.winnerId) {
+            match.autoAdvance = false;
+            match.status = 'complete';
+            match.tableId = null;
+          } else if (match.p1Id && match.p2Id && !hasBye) {
+            match.autoAdvance = false;
+            match.status = match.tableId ? 'assigned' : 'ready';
+          } else {
+            match.autoAdvance = false;
+            match.status = 'pending';
+            match.tableId = null;
+          }
+        }
+      }
+      const champion = getChampion();
+      const banner = document.getElementById('winnerBanner');
+      const winnerText = document.getElementById('winnerText');
+      if (banner && winnerText) {
+        if (champion) { state.tournamentStatus='completed'; winnerText.textContent = champion.name; banner.classList.remove('hidden'); }
+        else banner.classList.add('hidden');
+      }
+    }
+
+    function clearDescendants(roundIndex, matchIndex) {
+      let r = roundIndex + 1;
+      let m = Math.floor(matchIndex / 2);
+      while (r < state.rounds.length) {
+        const match = state.rounds[r][m];
+        if (!match) break;
+        releaseMatchFromTable(match.id, false);
+        match.winnerId = null;
+        match.score1 = null; match.score2 = null;
+        match.completedAt = null;
+        match.startedAt = null;
+        match.durationSeconds = null;
+        match.completedTableId = null;
+        match.held = false; match.holdReason = '';
+        match.autoAdvance = false;
+        match.status = 'pending';
+        r += 1;
+        m = Math.floor(m / 2);
+      }
+    }
+
+    function hasAffectedDescendants(roundIndex, matchIndex) {
+      let r = roundIndex + 1;
+      let m = Math.floor(matchIndex / 2);
+      while (r < state.rounds.length) {
+        const match = state.rounds[r][m];
+        if (match && (match.winnerId || match.tableId || match.status === 'assigned')) return true;
+        r += 1; m = Math.floor(m / 2);
+      }
+      return false;
+    }
+
+    function selectWinner(roundIndex, matchIndex, winnerId, scores=null, source='賽事長') {
+      if(cloud.connected&&cloud.secure&&cloud.role!=='director')return toast('安全模式下只有賽事長可核發正式賽果','error');
+      const match = state.rounds[roundIndex]?.[matchIndex];
+      if (!match || !winnerId || winnerId === BYE_ID) return;
+      if (![match.p1Id, match.p2Id].includes(winnerId)) return toast('勝者不在本場參賽名單中', 'error');
+      if (match.winnerId === winnerId) return toast('此選手已經是本場勝者');
+      const changed = match.winnerId && match.winnerId !== winnerId;
+      if (changed || hasAffectedDescendants(roundIndex, matchIndex)) {
+        const oldName = playerById(match.winnerId)?.name || '未定';
+        const newName = playerById(winnerId)?.name || '未定';
+        if (!confirm(`修改 ${match.id} 賽果：${oldName} → ${newName}\n\n此操作會清除受影響的後續賽果與派台，確定繼續？`)) return;
+      }
+      pushUndo();
+      clearDescendants(roundIndex, matchIndex);
+      const completedTableId = match.tableId || null;
+      const durationSeconds = match.startedAt ? Math.max(0, Math.floor((Date.now() - new Date(match.startedAt).getTime()) / 1000)) : null;
+      releaseMatchFromTable(match.id, false);
+      match.winnerId = winnerId;
+      match.score1 = scores ? scores[0] : (changed ? null : match.score1);
+      match.score2 = scores ? scores[1] : (changed ? null : match.score2);
+      match.completedAt = nowText();
+      match.completedTableId = completedTableId;
+      match.durationSeconds = durationSeconds;
+      match.startedAt = null;
+      match.status = 'complete';
+      const loserId = match.p1Id === winnerId ? match.p2Id : match.p1Id;
+      logAction(`${source}｜${match.id}：${playerById(winnerId)?.name} 勝 ${playerById(loserId)?.name}${scores ? `（${scores[0]}:${scores[1]}）` : ''}`);
+      rebuildBracket();
+      if (state.autoDispatch && (!cloud.connected || clientPrefs.viewMode==='director')) dispatchMatches(false);
+      renderAll();
+      saveProgress(false);
+    }
+
+    function findMatch(matchId) {
+      for (const round of state.rounds) {
+        const found = round.find(m => m.id === matchId);
+        if (found) return found;
+      }
+      return null;
+    }
+
+    function getReadyMatches(includeAssigned=false) {
+      const out = [];
+      state.rounds.forEach(round => round.forEach(match => {
+        if (match.winnerId || match.held || !match.p1Id || !match.p2Id || match.p1Id === BYE_ID || match.p2Id === BYE_ID) return;
+        if (includeAssigned || !match.tableId) out.push(match);
+      }));
+      return out.sort((a,b) => a.roundIndex - b.roundIndex || a.matchIndex - b.matchIndex);
+    }
+
+    function getWaitingMatchesIncludingHeld(){
+      const out=[];state.rounds.forEach(round=>round.forEach(match=>{if(match.winnerId||match.tableId||!match.p1Id||!match.p2Id||match.p1Id===BYE_ID||match.p2Id===BYE_ID)return;out.push(match)}));return out.sort((a,b)=>a.roundIndex-b.roundIndex||a.matchIndex-b.matchIndex);
+    }
+
+    function toggleMatchHold(matchId){
+      if(!requireDirector('暫緩場次'))return;
+      const match=findMatch(matchId); if(!match||match.winnerId||match.tableId)return; pushUndo(); match.held=!match.held; match.holdReason=match.held?'選手尚未到場':''; match.status=match.held?'held':'ready'; logAction(`${match.held?'暫緩':'恢復'}場次｜${match.id}｜${playerById(match.p1Id)?.name} vs ${playerById(match.p2Id)?.name}`); if(!match.held&&state.autoDispatch)dispatchMatches(false);renderAll();saveProgress(false);
+    }
+
+    function manualAssignMatch(matchId,tableId){
+      if(!requireDirector('手動派台'))return;
+      const match=findMatch(matchId),table=state.tables.find(t=>t.id===Number(tableId));if(!match||!table)return;
+      if(table.enabled===false)return toast(`${table.id} 號台目前暫停`,'error'); if(table.currentMatchId)return toast(`${table.id} 號台目前已有比賽`,'error'); if(match.winnerId||match.tableId||match.held)return toast('此場目前無法派台','error');
+      pushUndo(); table.currentMatchId=match.id;match.tableId=table.id;match.status='assigned';match.startedAt=nowIso();match.updatedAt=nowIso();logAction(`手動派台｜${match.id} → ${table.id} 號台｜${playerById(match.p1Id)?.name} vs ${playerById(match.p2Id)?.name}`);renderAll();saveProgress(false);announceMatch(match.id,table.id,false);
+    }
+
+    function announceMatch(matchId,tableId=null,speak=true){
+      const match=findMatch(matchId);if(!match)return;const p1=playerById(match.p1Id)?.name||'',p2=playerById(match.p2Id)?.name||'',t=tableId||match.tableId;const text=t?`請 ${p1} 與 ${p2}，前往 ${t} 號戰鬥台。`:`請 ${p1} 與 ${p2} 準備比賽。`;
+      toast(`📣 ${text}`); if(speak&&'speechSynthesis'in window){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='zh-TW';u.rate=.92;speechSynthesis.speak(u)}catch(_){}}
+    }
+
+    function dispatchMatches(render=true) {
+      if(cloud.connected&&cloud.secure&&cloud.role!=='director')return;
+      if (!state.rounds.length) return;
+      rebuildBracket();
+      const ready = getReadyMatches(false);
+      const emptyTables = state.tables.filter(t => t.enabled !== false && !t.currentMatchId);
+      let assignedCount = 0;
+      for (const table of emptyTables) {
+        const match = ready.shift();
+        if (!match) break;
+        table.currentMatchId = match.id;
+        match.tableId = table.id;
+        match.status = 'assigned';
+        match.startedAt = nowIso();
+        match.updatedAt = nowIso();
+        assignedCount++;
+        logAction(`派台｜${match.id} → ${table.id} 號台｜${playerById(match.p1Id)?.name} vs ${playerById(match.p2Id)?.name}`);
+      }
+      if (render) {
+        renderAll();
+        saveProgress(false);
+        if (assignedCount) toast(`已派出 ${assignedCount} 場`, 'success');
+      }
+    }
+
+    function releaseMatchFromTable(matchId, log=true) {
+      const match = findMatch(matchId);
+      state.tables.forEach(t => { if (t.currentMatchId === matchId) t.currentMatchId = null; });
+      if (match && !match.winnerId) {
+        match.tableId = null;
+        match.status = (match.p1Id && match.p2Id && match.p1Id !== BYE_ID && match.p2Id !== BYE_ID) ? 'ready' : 'pending';
+        match.startedAt = null;
+        match.updatedAt = nowIso();
+      }
+      if (log && match) logAction(`取消派台｜${match.id}`);
+    }
+
+    function releaseTable(tableId) {
+      if(!requireDirector('取消派台')) return;
+      const table = state.tables.find(t => t.id === tableId);
+      if (!table || !table.currentMatchId) return;
+      pushUndo();
+      releaseMatchFromTable(table.currentMatchId, true);
+      renderAll(); saveProgress(false);
+    }
+
+    function releaseAllTables() {
+      if(!requireDirector('清空派台')) return;
+      if (!state.tables.some(t => t.currentMatchId)) return;
+      if (!confirm('確定清空目前所有派台？賽果不會被刪除。')) return;
+      pushUndo();
+      state.tables.forEach(t => { if (t.currentMatchId) releaseMatchFromTable(t.currentMatchId, false); });
+      logAction('清空全部派台');
+      renderAll(); saveProgress(false);
+    }
+
+    function finishFromTable(tableId, winnerSlot) {
+      const table = state.tables.find(t => t.id === tableId);
+      const match = table?.currentMatchId ? findMatch(table.currentMatchId) : null;
+      if (!match) return;
+      const s1 = Number(document.getElementById(`score-${tableId}-1`)?.value || 0);
+      const s2 = Number(document.getElementById(`score-${tableId}-2`)?.value || 0);
+      const winnerId = winnerSlot === 1 ? match.p1Id : match.p2Id;
+      if (s1 === s2 && (s1 !== 0 || s2 !== 0)) {
+        if (!confirm(`目前比分 ${s1}:${s2} 平手，但將直接判定 ${playerById(winnerId)?.name} 勝。是否繼續？`)) return;
+      }
+      if ((winnerSlot === 1 && s1 < s2) || (winnerSlot === 2 && s2 < s1)) {
+        if (!confirm(`你選擇的勝者目前比分較低（${s1}:${s2}）。確定仍要送出？`)) return;
+      }
+      const target = Number(state.targetScore) || 0;
+      const winnerScore = winnerSlot === 1 ? s1 : s2;
+      if (target && winnerScore < target) {
+        if (!confirm(`目前設定為先到 ${target} 分，但勝者只有 ${winnerScore} 分。確定仍要送出？`)) return;
+      }
+      const scores = (s1 === 0 && s2 === 0) ? null : [s1,s2];
+      selectWinner(match.roundIndex, match.matchIndex, winnerId, scores, `裁判／${tableId}號台`);
+    }
+
+    function toggleTableEnabled(tableId) {
+      if(!requireDirector('調整戰鬥台')) return;
+      const table = state.tables.find(t=>t.id===tableId); if(!table) return;
+      pushUndo(); table.enabled = table.enabled === false;
+      logAction(`${table.id} 號台：${table.enabled ? '恢復派台' : '暫停派台'}`);
+      if (table.enabled && state.autoDispatch) dispatchMatches(false);
+      renderAll(); saveProgress(false);
+    }
+
+    function populateJudgeTableSelect() {
+      const select=document.getElementById('judgeTableInput'); if(!select) return;
+      const current=Number(clientPrefs.judgeTableId)||1; select.innerHTML='';
+      for(let i=1;i<=Math.max(1,state.tableCount||4);i++){ const o=document.createElement('option'); o.value=String(i); o.textContent=`${i} 號台`; select.appendChild(o); }
+      clientPrefs.judgeTableId=Math.min(current,Math.max(1,state.tableCount||4)); select.value=String(clientPrefs.judgeTableId); saveClientPrefs();
+    }
+
+    function changeViewMode() { const x=document.getElementById('viewModeInput').value;if(!canUseView(x,clientPrefs.judgeTableId)){document.getElementById('viewModeInput').value=clientPrefs.viewMode;return toast('此裝置沒有該角色權限','error')}clientPrefs.viewMode=x;saveClientPrefs();applyViewMode(true);renderOnlinePanel(); }
+    function changeJudgeTable() { const x=Number(document.getElementById('judgeTableInput').value)||1;if(!canUseView('judge',x)){document.getElementById('judgeTableInput').value=String(clientPrefs.judgeTableId);return toast('此裁判只能使用指定戰鬥台','error')}clientPrefs.judgeTableId=x;saveClientPrefs();renderJudgeView();applyViewMode(false); }
+
+    function shouldSkipCover(){
+      try{const u=new URL(location.href);return ['director','judge','public'].includes(u.searchParams.get('mode'))||!!u.searchParams.get('room')||!!u.searchParams.get('key')||!!u.searchParams.get('cfg')||!!u.searchParams.get('db')||sessionStorage.getItem('tbf_cover_entered')==='1'}catch(_){return true}
+    }
+
+    function showCover(){const c=document.getElementById('coverPage');if(!c)return;c.classList.remove('hidden','cover-leaving');c.classList.add('flex');document.body.classList.add('cover-open')}
+    function hideCover(animated=true){const c=document.getElementById('coverPage');if(!c)return;document.body.classList.remove('cover-open');if(animated){c.classList.add('cover-leaving');setTimeout(()=>{c.classList.add('hidden');c.classList.remove('flex','cover-leaving')},590)}else{c.classList.add('hidden');c.classList.remove('flex','cover-leaving')}}
+
+    let countdownRunning=false;
+    function startBattleCountdown(){
+      if(countdownRunning)return;
+      countdownRunning=true;
+      sessionStorage.setItem('tbf_cover_entered','1');
+      const overlay=document.getElementById('countdownOverlay');
+      const number=document.getElementById('countdownNumber');
+      document.body.classList.remove('cover-open');
+      const cover=document.getElementById('coverPage');
+      if(cover){cover.classList.add('hidden');cover.classList.remove('flex','cover-leaving')}
+      overlay.classList.add('active');
+      overlay.setAttribute('aria-hidden','false');
+
+      const steps=['3','2','1','START'];
+      let i=0;
+      const playStep=()=>{
+        number.classList.remove('pop');
+        void number.offsetWidth;
+        number.textContent=steps[i];
+        number.style.fontSize = steps[i]==='START' ? 'clamp(3.5rem,14vw,8rem)' : 'clamp(6rem,24vw,14rem)';
+        number.classList.add('pop');
+        i++;
+        if(i<steps.length){
+          setTimeout(playStep,720);
+        }else{
+          setTimeout(()=>{
+            overlay.classList.remove('active');
+            overlay.setAttribute('aria-hidden','true');
+            countdownRunning=false;
+            clientPrefs.viewMode='director';
+            saveClientPrefs();
+            applyViewMode(true);
+            switchTab('control');
+            window.scrollTo({top:0,behavior:'smooth'});
+          },760);
+        }
+      };
+      playStep();
+    }
+
+    function enterBattleSystem(mode='director'){sessionStorage.setItem('tbf_cover_entered','1');clientPrefs.viewMode=mode;saveClientPrefs();hideCover(true);applyViewMode(true);if(mode==='public')setPublicSubView('live')}
+    function enterOnlineSetup(){sessionStorage.setItem('tbf_cover_entered','1');clientPrefs.viewMode='director';saveClientPrefs();hideCover(true);applyViewMode(true);setTimeout(()=>switchTab('online'),180)}
+
+    let publicSubView='live';
+    function setPublicSubView(view='live'){
+      if(!['live','bracket','player','results'].includes(view))view='live';publicSubView=view;
+      document.querySelectorAll('.public-subview').forEach(el=>el.classList.toggle('hidden',el.id!==`public-view-${view}`));
+      document.querySelectorAll('.public-subtab').forEach(btn=>btn.classList.toggle('public-subtab-active',btn.dataset.publicTab===view));
+      if(view==='bracket')renderPublicTree();if(view==='player')renderPlayerLookup();
+      try{const u=new URL(location.href);if((clientPrefs.viewMode||'director')==='public'){u.searchParams.set('view',view);history.replaceState(null,'',u)}}catch(_){}
+    }
+
+    function getBracketSummaryData(){
+      const players=state.players.length||0;const size=state.bracketSize||0;const byes=Math.max(0,size-players);
+      const actual=Math.max(0,players-1);
+      const firstRound=state.rounds[0]||[];
+      const firstActual=firstRound.filter(m=>m.p1Id&&m.p2Id&&m.p1Id!==BYE_ID&&m.p2Id!==BYE_ID).length;
+      return {players,size,byes,actual,firstActual};
+    }
+    function bracketSummaryText(){const x=getBracketSummaryData();if(!x.players)return '尚未建立賽事';return `${x.players} 人參賽｜${x.size} 格籤表｜${x.byes} 人首輪輪空｜首輪實戰 ${x.firstActual} 場｜正式比賽共 ${x.actual} 場${state.smartByeDisplay?'｜已智慧隱藏輪空卡':''}`;}
+    function renderBracketSummaries(){
+      const text=bracketSummaryText();['directorBracketSummary','publicBracketSummary'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=text;});
+    }
+    function shouldHideByeMatch(match){return !!(state.smartByeDisplay && match?.autoAdvance && [match.p1Id,match.p2Id].includes(BYE_ID));}
+
+    function renderPublicTree(){
+      const container=document.getElementById('publicTreeContainer');if(!container)return;container.innerHTML='';
+      if(!state.rounds.length){container.innerHTML='<div class="text-zinc-600 text-sm py-16 px-8">尚未建立對戰樹</div>';return}
+      state.rounds.forEach((round,rIdx)=>{
+        const col=document.createElement('div');col.className='public-round-column';
+        const title=document.createElement('div');title.className='sticky top-0 z-10 text-center text-xs font-black text-amber-500 tracking-widest mb-2 uppercase bg-zinc-950/95 py-2';title.textContent=roundName(rIdx);col.appendChild(title);
+        let hiddenByeCount=0;
+        round.forEach(match=>{
+          if(shouldHideByeMatch(match)){hiddenByeCount++;return;}
+          const card=document.createElement('div');card.className=`match-card bg-zinc-900 border rounded-xl p-2 flex flex-col gap-1.5 ${match.tableId?'border-rose-700/70':match.winnerId?'border-emerald-900/60':'border-zinc-800'}`;
+          const meta=document.createElement('div');meta.className='flex justify-between text-[9px] text-zinc-600 px-1';const mid=document.createElement('span');mid.textContent=match.id;meta.appendChild(mid);if(match.tableId){const t=document.createElement('span');t.textContent=`${match.tableId}號台`;t.className='text-rose-300 font-black';meta.appendChild(t)}card.appendChild(meta);
+          [match.p1Id,match.p2Id].forEach(id=>{const p=playerById(id),isBye=id===BYE_ID,isWinner=!!id&&match.winnerId===id;const row=document.createElement('div');row.className=`w-full p-2 text-xs font-bold rounded-lg flex items-center gap-2 border ${isWinner?'bg-gradient-to-r from-amber-500 to-yellow-600 text-black border-amber-400 font-black':'bg-zinc-950 text-zinc-300 border-zinc-800'} ${isBye||!id?'opacity-40':''}`;const label=document.createElement('span');label.className='truncate flex-1';label.textContent=p?.name||(isBye?'BYE':'待前輪勝者');row.appendChild(label);if(isWinner&&!match.autoAdvance){const w=document.createElement('span');w.className='text-[9px] font-black';w.textContent='WIN';row.appendChild(w)}card.appendChild(row)});
+          col.appendChild(card);
+        });
+        if(hiddenByeCount){const note=document.createElement('div');note.className='bye-hidden-note border border-amber-900/50 rounded-lg px-3 py-2 text-[10px] text-amber-500 text-center';note.textContent=`已隱藏 ${hiddenByeCount} 場輪空晉級`;col.appendChild(note);}
+        container.appendChild(col);
+      });
+      renderBracketSummaries();
+    }
+
+    function applyViewMode(updateUrl=true) {
+      const mode=clientPrefs.viewMode||'director'; document.body.classList.toggle('public-mode', mode==='public'); const director=mode==='director';
+      document.getElementById('directorHeaderActions')?.classList.toggle('hidden', !director); document.getElementById('directorNav')?.classList.toggle('hidden', !director); document.getElementById('statsSection')?.classList.toggle('hidden', mode==='public'); document.getElementById('judgeTableInput')?.classList.toggle('hidden', mode!=='judge');
+      if(mode==='director'){const visible=document.querySelector('.tab-panel:not(.hidden)');if(!visible||['tab-judge','tab-public'].includes(visible.id))switchTab('control')}else{document.querySelectorAll('.tab-panel').forEach(el=>el.classList.add('hidden'));document.getElementById(mode==='judge'?'tab-judge':'tab-public')?.classList.remove('hidden')}
+      if(updateUrl){try{const u=new URL(location.href);u.searchParams.set('mode',mode);if(mode==='judge')u.searchParams.set('table',String(clientPrefs.judgeTableId||1));else u.searchParams.delete('table');if(cloud.roomId||clientPrefs.roomId)u.searchParams.set('room',cloud.roomId||clientPrefs.roomId);history.replaceState(null,'',u)}catch(_){}}
+    }
+
+    async function copyViewLink(){try{await navigator.clipboard.writeText(buildRoleUrl(clientPrefs.viewMode||'director',clientPrefs.viewMode==='judge'?clientPrefs.judgeTableId:null));toast('已複製此模式連結','success')}catch(_){toast('無法自動複製，請從瀏覽器網址列複製','error')}}
+
+    function applyModeFromUrl(){
+      try{const u=new URL(location.href);const mode=u.searchParams.get('mode'),table=Number(u.searchParams.get('table')),room=u.searchParams.get('room'),db=u.searchParams.get('db'),cfgp=u.searchParams.get('cfg'),key=u.searchParams.get('key'),publicView=u.searchParams.get('view');if(['live','bracket','player','results'].includes(publicView))publicSubView=publicView;if(['director','judge','public'].includes(mode))clientPrefs.viewMode=mode;if(table>=1)clientPrefs.judgeTableId=Math.min(table,Math.max(1,state.tableCount||4));if(room){const r=room.toUpperCase();if(clientPrefs.roomId&&clientPrefs.roomId!==r)clientPrefs.accessKey='';clientPrefs.roomId=r}if(key)clientPrefs.accessKey=key;else if(mode==='public')clientPrefs.accessKey='';if(cfgp){const cfg=decodeConfig(cfgp);if(cfg)localStorage.setItem(CLOUD_CONFIG_KEY,JSON.stringify(cfg))}else if(db&&!getFirebaseConfig()){const databaseURL=decodeDbParam(db);if(databaseURL)localStorage.setItem(CLOUD_CONFIG_KEY,JSON.stringify({databaseURL}))}saveClientPrefs();if(room&&getFirebaseConfig())setTimeout(()=>connectCloud(false),250)}catch(_){}
+    }
+
+    function matchStatusForPlayer(playerId) {
+      if(!playerId) return {label:'未知',detail:''};
+      const current=state.rounds.flat().find(m=>m.tableId && !m.winnerId && [m.p1Id,m.p2Id].includes(playerId));
+      if(current) return {label:`⚔️ ${current.tableId} 號台比賽中`, detail:`${current.id}｜${roundName(current.roundIndex)}`};
+      const ready=getReadyMatches(false).find(m=>[m.p1Id,m.p2Id].includes(playerId));
+      if(ready) { const pos=getReadyMatches(false).findIndex(m=>m.id===ready.id)+1; return {label:`📣 候賽第 ${pos} 場`,detail:`${ready.id}｜${roundName(ready.roundIndex)}`}; }
+      const lost=state.rounds.flat().find(m=>m.winnerId && [m.p1Id,m.p2Id].includes(playerId) && m.winnerId!==playerId);
+      if(lost) return {label:'❌ 已淘汰',detail:`止步 ${roundName(lost.roundIndex)}｜${lost.id}`};
+      const champ=getChampion(); if(champ?.id===playerId) return {label:'🏆 總冠軍',detail:'賽事已完成'};
+      const advanced=state.rounds.flat().filter(m=>m.winnerId===playerId).sort((a,b)=>b.roundIndex-a.roundIndex)[0];
+      if(advanced) return {label:'⏳ 等待下一輪對手',detail:`已晉級 ${roundName(advanced.roundIndex+1)}`};
+      return {label:'⏳ 等待賽程',detail:'尚未進入可開打狀態'};
+    }
+
+    function renderJudgeView() {
+      const panel=document.getElementById('judgePanel'); if(!panel) return;
+      const tableId=Math.min(Number(clientPrefs.judgeTableId)||1,Math.max(1,state.tableCount||4)); clientPrefs.judgeTableId=tableId; saveClientPrefs();
+      if(cloud.connected&&cloud.secure&&cloud.role==='judge'&&Number(cloud.tableId)!==tableId){panel.innerHTML=`<div class="bg-rose-950/30 border border-rose-900/50 rounded-2xl p-6 text-rose-300 font-bold">此裝置僅授權 ${cloud.tableId} 號戰鬥台。</div>`;return;}
+      document.getElementById('judgeTitle').textContent=`${tableId} 號戰鬥台裁判`;
+      const table=state.tables.find(t=>t.id===tableId); const match=table?.currentMatchId?findMatch(table.currentMatchId):null;
+      panel.innerHTML='';
+      const card=document.createElement('div'); card.className='bg-zinc-950 border border-zinc-800 rounded-2xl overflow-hidden judge-focus';
+      const head=document.createElement('div'); head.className='px-5 py-4 border-b border-zinc-800 flex justify-between items-center';
+      const status=table?.enabled===false?'Ⅱ 本台暫停':match?'● 比賽中':'○ 等待派台'; head.innerHTML=`<div class="font-black text-2xl text-amber-300">⚔️ ${tableId} 號台</div><div class="text-xs font-black ${match?'text-rose-300':'text-zinc-500'}">${status}</div>`; card.appendChild(head);
+      const body=document.createElement('div'); body.className='p-5';
+      if(!match){ body.innerHTML='<div class="py-16 text-center text-zinc-600"><div class="text-5xl mb-3">⌛</div><div class="font-black">等待賽事長派台</div><div class="text-xs mt-2">畫面會自動更新</div></div>'; }
+      else {
+        const p1=playerById(match.p1Id),p2=playerById(match.p2Id);
+        const meta=document.createElement('div'); meta.className='flex justify-between text-xs text-zinc-500 mb-4'; meta.innerHTML=`<span>${match.id}｜${roundName(match.roundIndex)}</span><span class="match-clock font-mono text-rose-300" data-started="${match.startedAt||''}">${elapsedLabel(match.startedAt)}</span>`; body.appendChild(meta);
+        body.appendChild(judgePlayerRow(tableId,1,p1)); const vs=document.createElement('div');vs.className='text-center text-2xl font-black text-zinc-600 my-3';vs.textContent='VS';body.appendChild(vs);body.appendChild(judgePlayerRow(tableId,2,p2));
+        const acts=document.createElement('div');acts.className='grid grid-cols-1 md:grid-cols-2 gap-3 mt-5';const pending=cloud.pendingMatchIds?.has(match.id);
+        [p1,p2].forEach((p,i)=>{const b=document.createElement('button');b.className=pending?'bg-zinc-800 text-zinc-500 rounded-xl py-4 text-base font-black':'bg-gradient-to-r from-amber-600 to-amber-400 hover:from-amber-500 text-black rounded-xl py-4 text-base font-black';b.textContent=pending?'⏳ 等待賽事長核發':`🏆 ${p?.name||'-'} 勝`;b.disabled=!!pending;b.onclick=()=>finishFromJudge(tableId,i+1);acts.appendChild(b)});body.appendChild(acts);
+        const target=document.createElement('div');target.className='text-center text-[11px] text-zinc-600 mt-3';target.textContent=state.targetScore?`本賽事設定：先到 ${state.targetScore} 分`:'本賽事未限制目標分數';body.appendChild(target);
+      }
+      card.appendChild(body);panel.appendChild(card);
+      const wait=document.getElementById('judgeWaiting'); wait.innerHTML=''; getReadyMatches(false).slice(0,6).forEach((m,i)=>{const d=document.createElement('div');d.className='bg-zinc-900 border border-zinc-800 rounded-xl p-3';d.textContent=`${i+1}. ${playerById(m.p1Id)?.name} vs ${playerById(m.p2Id)?.name}`;wait.appendChild(d)}); if(!wait.children.length)wait.innerHTML='<div class="text-sm text-zinc-600">目前沒有候賽場次</div>';
+    }
+
+    function judgePlayerRow(tableId,slot,player){
+      const row=document.createElement('div');row.className='grid grid-cols-[1fr_100px] gap-4 items-center bg-zinc-900 border border-zinc-800 rounded-2xl p-4';
+      const name=document.createElement('div');name.className='text-xl md:text-2xl font-black';name.textContent=player?.name||'待定';
+      const score=document.createElement('input');score.type='number';score.min='0';score.max='99';score.value='0';score.id=`judge-score-${tableId}-${slot}`;score.className='w-full bg-black border border-amber-900/60 rounded-xl p-3 text-center text-3xl font-black text-amber-300';row.append(name,score);return row;
+    }
+
+    function finishFromJudge(tableId,winnerSlot){
+      const table=state.tables.find(t=>t.id===tableId);const match=table?.currentMatchId?findMatch(table.currentMatchId):null;if(!match)return;
+      const s1=Number(document.getElementById(`judge-score-${tableId}-1`)?.value||0);const s2=Number(document.getElementById(`judge-score-${tableId}-2`)?.value||0);const winnerId=winnerSlot===1?match.p1Id:match.p2Id;
+      if(s1===s2&&(s1||s2))if(!confirm(`比分 ${s1}:${s2} 為平手，仍判定 ${playerById(winnerId)?.name} 勝？`))return;
+      if((winnerSlot===1&&s1<s2)||(winnerSlot===2&&s2<s1))if(!confirm(`選擇的勝者目前比分較低（${s1}:${s2}），仍要送出？`))return;
+      const target=Number(state.targetScore)||0;const ws=winnerSlot===1?s1:s2;if(target&&ws<target)if(!confirm(`設定為先到 ${target} 分，但勝者目前 ${ws} 分，仍要送出？`))return;
+      const scores=(s1===0&&s2===0)?null:[s1,s2];if(cloud.connected&&cloud.secure&&cloud.role==='judge')return submitSecureJudgeResult(tableId,match,winnerId,scores);selectWinner(match.roundIndex,match.matchIndex,winnerId,scores,`裁判端／${tableId}號台`);
+    }
+
+    function renderPublicView(){
+      const title=document.getElementById('publicTitle'); if(!title)return; title.textContent=state.title||'戰鬥陀螺賽事';
+      document.getElementById('publicMeta').textContent=state.rounds.length?`${state.players.length} 人｜${state.tableCount} 台｜籤號 ${state.draftId||'-'}`:'尚未建立賽事';
+      const all=state.rounds.flat();const actual=all.filter(m=>!m.autoAdvance&&m.p1Id!==BYE_ID&&m.p2Id!==BYE_ID);const completed=actual.filter(m=>m.winnerId).length;const pct=actual.length?Math.round(completed/actual.length*100):0;
+      document.getElementById('publicProgressText').textContent=`${completed} / ${actual.length||0}（${pct}%）`;document.getElementById('publicProgressBar').style.width=`${pct}%`;
+      const champ=getChampion();const cb=document.getElementById('publicChampion');if(champ){cb.classList.remove('hidden');cb.innerHTML=`<div class="text-xs font-black text-amber-400 tracking-widest">🏆 GRAND CHAMPION</div><div class="text-4xl font-black gold-gradient-text mt-2"></div>`;cb.querySelector('.text-4xl').textContent=champ.name}else cb.classList.add('hidden');
+      const grid=document.getElementById('publicTableGrid');grid.innerHTML='';let live=0;state.tables.forEach(t=>{const m=t.currentMatchId?findMatch(t.currentMatchId):null;if(m)live++;const card=document.createElement('div');card.className=`bg-zinc-950 border rounded-2xl p-4 ${m?'border-rose-900/60 public-table-live':'border-zinc-800'}`;if(!m){card.innerHTML=`<div class="flex justify-between"><div class="font-black text-amber-300">${t.id} 號台</div><div class="text-xs ${t.enabled===false?'text-amber-400':'text-zinc-600'}">${t.enabled===false?'暫停':'等待中'}</div></div><div class="h-28 flex items-center justify-center text-zinc-700 text-sm">等待下一場</div>`}else{const p1=playerById(m.p1Id),p2=playerById(m.p2Id);card.innerHTML=`<div class="flex justify-between items-center"><div class="font-black text-amber-300">⚔️ ${t.id} 號台</div><div class="match-clock text-xs font-mono text-rose-300" data-started="${m.startedAt||''}">${elapsedLabel(m.startedAt)}</div></div><div class="mt-5 text-center text-xl font-black"></div><div class="text-center text-zinc-600 text-xs my-2">VS</div><div class="text-center text-xl font-black"></div><div class="text-center text-[10px] text-zinc-600 mt-4">${m.id}｜${roundName(m.roundIndex)}</div>`;const names=card.querySelectorAll('.text-xl');names[0].textContent=p1?.name||'-';names[1].textContent=p2?.name||'-'}grid.appendChild(card)});document.getElementById('publicLiveCount').textContent=`${live} 台進行中`;
+      const ready=getReadyMatches(false);document.getElementById('publicWaitingCount').textContent=`${ready.length} 場`;const wb=document.getElementById('publicWaiting');wb.innerHTML='';ready.slice(0,12).forEach((m,i)=>{const r=document.createElement('div');r.className='bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 flex justify-between gap-2';const left=document.createElement('div');left.className='font-bold text-sm';left.textContent=`${i+1}. ${playerById(m.p1Id)?.name} vs ${playerById(m.p2Id)?.name}`;const right=document.createElement('div');right.className='text-[10px] text-zinc-500';right.textContent=m.id;r.append(left,right);wb.appendChild(r)});if(!wb.children.length)wb.innerHTML='<div class="text-sm text-zinc-600 py-4 text-center">目前沒有候賽場次</div>';
+      const rb=document.getElementById('publicRecentResults');rb.innerHTML='';all.filter(m=>m.winnerId&&!m.autoAdvance&&m.completedAt).sort((a,b)=>String(b.completedAt).localeCompare(String(a.completedAt))).slice(0,8).forEach(m=>{const w=playerById(m.winnerId),l=playerById(m.p1Id===m.winnerId?m.p2Id:m.p1Id),d=document.createElement('div');d.className='bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2';d.textContent=`🏆 ${w?.name} 勝 ${l?.name}${m.score1!==null&&m.score2!==null?` ${m.score1}:${m.score2}`:''}`;rb.appendChild(d)});if(!rb.children.length)rb.innerHTML='<div class="text-sm text-zinc-600">尚無正式賽果</div>';
+      renderPlayerLookup();
+      renderPublicTree();
+      setPublicSubView(publicSubView);
+    }
+
+    function renderPlayerLookup(){
+      const input=document.getElementById('publicPlayerSearch'),box=document.getElementById('publicPlayerResult');if(!input||!box)return;const q=input.value.trim().toLocaleLowerCase('zh-TW');if(!q){box.innerHTML='輸入選手名稱即可查看目前狀態。';return;}const found=state.players.filter(p=>`${p.name} ${p.team||''}`.toLocaleLowerCase('zh-TW').includes(q)).slice(0,8);box.innerHTML='';if(!found.length){box.textContent='找不到符合的選手。';return;}found.forEach(p=>{const st=matchStatusForPlayer(p.id),d=document.createElement('div');d.className='bg-zinc-900 border border-zinc-800 rounded-xl p-3 mb-2';const n=document.createElement('div');n.className='font-black text-amber-200';n.textContent=p.name+(p.team?`｜${p.team}`:'');const x=document.createElement('div');x.className='text-sm mt-1';x.textContent=st.label;const sub=document.createElement('div');sub.className='text-[11px] text-zinc-500 mt-1';sub.textContent=st.detail;d.append(n,x,sub);box.appendChild(d)});
+    }
+
+    function refreshLiveClocks(){document.querySelectorAll('.match-clock[data-started]').forEach(el=>{el.textContent=elapsedLabel(el.dataset.started)})}
+
+    function getChampion() {
+      if (!state.rounds.length) return null;
+      const final = state.rounds[state.rounds.length - 1][0];
+      return final?.winnerId ? playerById(final.winnerId) : null;
+    }
+
+    function renderAll() {
+      rebuildBracket();
+      renderStats();
+      renderTables();
+      renderWaiting();
+      renderRecentResults();
+      renderTree();
+      renderAudit();
+      renderJudgeView();
+      renderPublicView();
+      renderDraftIntegrity();
+      renderBracketSummaries();
+      renderOnlinePanel();
+      syncInputsFromState(false);
+      applyViewMode(false);
+    }
+
+    function renderStats() {
+      const all = state.rounds.flat();
+      const actualMatches = all.filter(m => !m.autoAdvance && m.p1Id !== BYE_ID && m.p2Id !== BYE_ID);
+      const completed = actualMatches.filter(m => m.winnerId).length;
+      const ready = getReadyMatches(false).length;
+      document.getElementById('statPlayers').textContent = state.players.length;
+      document.getElementById('statMatches').textContent = actualMatches.length || (state.players.length ? Math.max(0, state.players.length - 1) : 0);
+      document.getElementById('statCompleted').textContent = completed;
+      document.getElementById('statRemaining').textContent = Math.max(0, actualMatches.length - completed);
+      document.getElementById('statReady').textContent = ready;
+      document.getElementById('statTables').textContent = state.tableCount;
+    }
+
+    function renderTables() {
+      const grid = document.getElementById('tableGrid');
+      grid.innerHTML = '';
+      if (!state.rounds.length) {
+        const empty = document.createElement('div');
+        empty.className = 'col-span-full bg-zinc-950 border border-zinc-800 rounded-2xl p-8 text-center text-zinc-500';
+        empty.textContent = '尚未建立賽事。請先到「賽事設定」輸入名單並建立賽事。';
+        grid.appendChild(empty); return;
+      }
+      state.tables.forEach(table => {
+        const card = document.createElement('div');
+        card.className = 'bg-zinc-950 border border-zinc-800 rounded-2xl overflow-hidden shadow-xl';
+        const head = document.createElement('div');
+        head.className = 'px-4 py-3 border-b border-zinc-800 flex justify-between items-center gap-2';
+        head.innerHTML = `<div class="font-black text-amber-300">⚔️ ${table.id} 號戰鬥台</div>`;
+        const match = table.currentMatchId ? findMatch(table.currentMatchId) : null;
+        const right = document.createElement('div'); right.className='flex gap-2 items-center';
+        const pause = document.createElement('button'); pause.className=`text-[10px] px-2 py-1 rounded-full font-black border ${table.enabled!==false?'border-zinc-700 text-zinc-400 hover:text-amber-300':'border-amber-700 text-amber-300'}`; pause.textContent=table.enabled!==false?'暫停':'恢復'; pause.onclick=()=>toggleTableEnabled(table.id);
+        const badge = document.createElement('span');
+        const paused = table.enabled === false && !match;
+        badge.className = `text-[10px] px-2 py-1 rounded-full font-black ${match ? 'bg-rose-500/15 text-rose-300 border border-rose-500/30' : paused ? 'bg-amber-500/10 text-amber-300 border border-amber-500/30' : 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30'}`;
+        badge.textContent = match ? '● 比賽中' : paused ? 'Ⅱ 已暫停' : '○ 空台';
+        right.append(pause,badge); head.appendChild(right); card.appendChild(head);
+
+        const body = document.createElement('div'); body.className = 'p-4';
+        if (!match) {
+          body.innerHTML = '<div class="h-48 flex flex-col justify-center items-center text-zinc-600"><div class="text-4xl mb-2">✓</div><div class="text-sm font-bold">等待下一場</div></div>';
+        } else {
+          const p1 = playerById(match.p1Id), p2 = playerById(match.p2Id);
+          const info = document.createElement('div');
+          info.className = 'text-[10px] text-zinc-500 mb-3 flex justify-between';
+          info.innerHTML = `<span>${match.id} · ${roundName(match.roundIndex)}</span><span class="match-clock font-mono text-rose-300" data-started="${match.startedAt||''}">${elapsedLabel(match.startedAt)}</span>`;
+          body.appendChild(info);
+          body.appendChild(tablePlayerRow(table.id, 1, p1));
+          const vs = document.createElement('div'); vs.className='text-center text-zinc-600 font-black text-xs my-2'; vs.textContent='VS'; body.appendChild(vs);
+          body.appendChild(tablePlayerRow(table.id, 2, p2));
+          const actions = document.createElement('div'); actions.className='grid grid-cols-2 gap-2 mt-4';
+          const b1 = document.createElement('button'); b1.className='bg-amber-500 hover:bg-amber-400 text-black rounded-lg py-2 text-xs font-black'; b1.textContent=`🏆 ${p1?.name || '-'} 勝`; b1.onclick=()=>finishFromTable(table.id,1);
+          const b2 = document.createElement('button'); b2.className='bg-amber-500 hover:bg-amber-400 text-black rounded-lg py-2 text-xs font-black'; b2.textContent=`🏆 ${p2?.name || '-'} 勝`; b2.onclick=()=>finishFromTable(table.id,2);
+          actions.append(b1,b2); body.appendChild(actions);
+          const more=document.createElement('div');more.className='grid grid-cols-2 gap-2 mt-2';
+          const call=document.createElement('button');call.className='text-[11px] text-sky-300 border border-sky-900/60 rounded-lg py-1.5';call.textContent='🔊 叫號';call.onclick=()=>announceMatch(match.id,table.id,true);
+          const release = document.createElement('button'); release.className='text-[11px] text-zinc-500 hover:text-zinc-200 border border-zinc-800 rounded-lg py-1.5'; release.textContent='取消派台'; release.onclick=()=>releaseTable(table.id);more.append(call,release);body.appendChild(more);
+        }
+        card.appendChild(body); grid.appendChild(card);
+      });
+    }
+
+    function tablePlayerRow(tableId, slot, player) {
+      const row = document.createElement('div');
+      row.className='grid grid-cols-[1fr_72px] gap-3 items-center bg-zinc-900 border border-zinc-800 rounded-xl p-3';
+      const name = document.createElement('div'); name.className='font-black text-sm truncate'; name.textContent=player?.name || '待定';
+      const score = document.createElement('input'); score.type='number'; score.min='0'; score.max='99'; score.value='0'; score.id=`score-${tableId}-${slot}`; score.className='w-full bg-black border border-zinc-700 rounded-lg p-2 text-center text-lg font-black text-amber-300';
+      row.append(name,score); return row;
+    }
+
+    function renderWaiting() {
+      const list = document.getElementById('waitingList'); list.innerHTML='';
+      const waiting = getWaitingMatchesIncludingHeld();
+      const activeCount=waiting.filter(m=>!m.held).length, heldCount=waiting.filter(m=>m.held).length;
+      document.getElementById('waitingCount').textContent = `${activeCount} 場候賽${heldCount?`｜${heldCount} 場暫緩`:''}`;
+      if (!waiting.length) {
+        list.innerHTML='<div class="text-sm text-zinc-600 py-5 text-center">目前沒有等待派台的場次</div>'; return;
+      }
+      waiting.slice(0,20).forEach((m,idx)=>{
+        const p1=playerById(m.p1Id), p2=playerById(m.p2Id);
+        const row=document.createElement('div'); row.className=`border rounded-xl px-3 py-2 flex flex-wrap justify-between gap-3 items-center ${m.held?'bg-amber-950/20 border-amber-900/60':'bg-zinc-900 border-zinc-800'}`;
+        const text=document.createElement('div'); text.className='min-w-0 flex-1';
+        const main=document.createElement('div'); main.className='text-sm font-bold truncate'; main.textContent=`${p1?.name}  vs  ${p2?.name}`;
+        const sub=document.createElement('div'); sub.className='text-[10px] text-zinc-500 mt-0.5'; sub.textContent=`${m.held?'暫緩':'候賽'}｜${m.id}｜${roundName(m.roundIndex)}`;
+        text.append(main,sub); row.appendChild(text);
+        const acts=document.createElement('div');acts.className='flex gap-1 items-center';
+        const hold=document.createElement('button');hold.className=`text-[10px] border rounded-lg px-2 py-1.5 ${m.held?'border-emerald-800 text-emerald-300':'border-amber-900 text-amber-300'}`;hold.textContent=m.held?'恢復':'暫緩';hold.onclick=()=>toggleMatchHold(m.id);acts.appendChild(hold);
+        const call=document.createElement('button');call.className='text-[10px] border border-zinc-700 rounded-lg px-2 py-1.5 text-zinc-300';call.textContent='🔊 準備';call.onclick=()=>announceMatch(m.id,null,true);acts.appendChild(call);
+        const empties=state.tables.filter(t=>t.enabled!==false&&!t.currentMatchId);if(!m.held&&empties.length){const sel=document.createElement('select');sel.className='bg-black border border-zinc-700 rounded-lg px-1 py-1.5 text-[10px]';empties.forEach(t=>{const o=document.createElement('option');o.value=t.id;o.textContent=`${t.id}號台`;sel.appendChild(o)});const assign=document.createElement('button');assign.className='text-[10px] bg-sky-950 border border-sky-800 text-sky-300 rounded-lg px-2 py-1.5';assign.textContent='派台';assign.onclick=()=>manualAssignMatch(m.id,sel.value);acts.append(sel,assign)}
+        row.appendChild(acts); list.appendChild(row);
+      });
+    }
+
+    function renderRecentResults() {
+      const box=document.getElementById('recentResults'); box.innerHTML='';
+      const completed=state.rounds.flat().filter(m=>m.winnerId && !m.autoAdvance && m.completedAt).sort((a,b)=>String(b.completedAt).localeCompare(String(a.completedAt))).slice(0,10);
+      if (!completed.length) { box.innerHTML='<div class="text-sm text-zinc-600 py-5 text-center">尚無正式賽果</div>'; return; }
+      completed.forEach(m=>{
+        const winner=playerById(m.winnerId); const loser=playerById(m.p1Id===m.winnerId?m.p2Id:m.p1Id);
+        const row=document.createElement('div'); row.className='bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2';
+        const score=(m.score1!==null&&m.score2!==null)?` ${m.score1}:${m.score2}`:'';
+        row.innerHTML=`<div class="text-sm"><span class="text-emerald-300 font-black"></span></div>`;
+        row.querySelector('div').textContent=`🏆 ${winner?.name} 勝 ${loser?.name}${score}`;
+        const sub=document.createElement('div'); sub.className='text-[10px] text-zinc-500 mt-0.5'; sub.textContent=`${m.id}｜${roundName(m.roundIndex)}${m.completedTableId?`｜${m.completedTableId}號台`:''}${m.durationSeconds!==null&&m.durationSeconds!==undefined?`｜${formatDuration(m.durationSeconds)}`:''}｜${m.completedAt}`; row.appendChild(sub); box.appendChild(row);
+      });
+    }
+
+    function roundName(r) {
+      if (!state.rounds.length) return `第 ${r+1} 輪`;
+      const remaining = state.rounds[r].length * 2;
+      if (remaining === 2) return '總決賽';
+      if (remaining === 4) return '準決賽';
+      if (remaining === 8) return '8 強';
+      if (remaining === 16) return '16 強';
+      if (remaining === 32) return '32 強';
+      if (remaining === 64) return '64 強';
+      if (remaining === 128) return '128 強';
+      return `第 ${r+1} 輪`;
+    }
+
+    function renderTree() {
+      const container=document.getElementById('treeContainer'); container.innerHTML='';
+      if (!state.rounds.length) { container.innerHTML='<div class="text-zinc-600 text-sm py-16">尚未建立對戰樹</div>'; return; }
+      state.rounds.forEach((round,rIdx)=>{
+        const col=document.createElement('div'); col.className='round-column';
+        const title=document.createElement('div'); title.className='sticky top-0 z-10 text-center text-xs font-black text-amber-500 tracking-widest mb-2 uppercase bg-zinc-950/95 py-2'; title.textContent=roundName(rIdx); col.appendChild(title);
+        let hiddenByeCount=0;
+        round.forEach((match,mIdx)=>{
+          if(shouldHideByeMatch(match)){hiddenByeCount++;return;}
+          const card=document.createElement('div'); card.className=`match-card bg-zinc-900 border rounded-xl p-2 flex flex-col gap-1.5 shadow-xl ${match.tableId?'border-rose-700/70':match.winnerId?'border-emerald-900/60':'border-zinc-800'}`;
+          const meta=document.createElement('div'); meta.className='flex justify-between text-[9px] text-zinc-600 px-1'; meta.textContent=match.id;
+          if(match.tableId){ const t=document.createElement('span'); t.textContent=`${match.tableId}號台`; t.className='text-rose-300 font-black'; meta.appendChild(t); }
+          card.appendChild(meta);
+          card.appendChild(createPlayerButton(match,1,rIdx,mIdx));
+          card.appendChild(createPlayerButton(match,2,rIdx,mIdx));
+          col.appendChild(card);
+        });
+        if(hiddenByeCount){const note=document.createElement('div');note.className='bye-hidden-note border border-amber-900/50 rounded-lg px-3 py-2 text-[10px] text-amber-500 text-center';note.textContent=`已隱藏 ${hiddenByeCount} 場輪空晉級`;col.appendChild(note);}
+        container.appendChild(col);
+      });
+      renderBracketSummaries();
+    }
+
+    function createPlayerButton(match,slot,rIdx,mIdx) {
+      const id=slot===1?match.p1Id:match.p2Id;
+      const p=playerById(id);
+      const btn=document.createElement('button');
+      const isBye=id===BYE_ID; const isWinner=!!id&&match.winnerId===id;
+      btn.className=`w-full p-2 text-left text-xs font-bold rounded-lg transition flex items-center gap-2 border ${isWinner?'bg-gradient-to-r from-amber-500 to-yellow-600 text-black border-amber-400 font-black':'bg-zinc-950 text-zinc-300 border-zinc-800 hover:bg-zinc-800'} ${isBye?'opacity-35 cursor-default':''} ${!id?'opacity-40 cursor-default':''}`;
+      if (p?.avatar && !isBye) { const img=document.createElement('img'); img.src=p.avatar; img.alt=''; img.className='w-5 h-5 rounded-full bg-zinc-800 border border-amber-500/40 object-cover'; img.onerror=()=>img.remove(); btn.appendChild(img); }
+      const label=document.createElement('span'); label.className='truncate flex-1'; label.textContent=p?.name || '待前輪勝者'; btn.appendChild(label);
+      if (match.autoAdvance && isWinner) { const auto=document.createElement('span'); auto.className='text-[9px]'; auto.textContent='AUTO'; btn.appendChild(auto); }
+      if (id && !isBye && match.p1Id && match.p2Id && match.p1Id!==BYE_ID && match.p2Id!==BYE_ID) btn.onclick=()=>selectWinner(rIdx,mIdx,id,null,'賽事長／對戰樹');
+      return btn;
+    }
+
+    function renderAudit() {
+      const box=document.getElementById('auditLog'); box.innerHTML='';
+      if (!state.audit.length) { box.innerHTML='<div class="text-sm text-zinc-600 py-6 text-center">尚無紀錄</div>'; return; }
+      state.audit.forEach(item=>{
+        const row=document.createElement('div'); row.className='grid grid-cols-[150px_1fr] gap-3 bg-zinc-900/70 border border-zinc-800 rounded-lg px-3 py-2 text-xs';
+        const time=document.createElement('div'); time.className='text-zinc-500 font-mono'; time.textContent=item.time;
+        const msg=document.createElement('div'); msg.className='text-zinc-200'; msg.textContent=item.message;
+        row.append(time,msg); box.appendChild(row);
+      });
+    }
+
+    function syncInputsFromState(includeRoster=true) {
+      document.getElementById('titleInput').value=state.title||'2026 第一屆對決賽';
+      document.getElementById('displayTitle').textContent=state.title||'2026 第一屆對決賽';
+      document.getElementById('captureTitle').textContent=state.title||'2026 第一屆對決賽';
+      document.getElementById('tableCountInput').value=String(state.tableCount||4);
+      document.getElementById('seedCountInput').value=String(state.seedCount||0);
+      document.getElementById('targetScoreInput').value=String(state.targetScore ?? 4);
+      const smart=document.getElementById('smartByeDisplayInput');if(smart)smart.checked=state.smartByeDisplay!==false;
+      const th=document.getElementById('titleApplyHint');if(th){th.textContent='目前標題已套用';th.className='text-[10px] text-zinc-600 mt-1';}
+      document.getElementById('autoDispatchToggle').checked=state.autoDispatch!==false;
+      document.getElementById('viewModeInput').value=clientPrefs.viewMode||'director';
+      populateJudgeTableSelect();
+      if (includeRoster) {
+        if(state.rosterSourceText) document.getElementById('playerInput').value=state.rosterSourceText;
+        else if(state.players.length) document.getElementById('playerInput').value=state.players.map(p=>p.team?`${p.name}|${p.avatar||''}|${p.team}`:p.avatar?`${p.name}|${p.avatar}`:p.name).join('\n');
+      }
+      renderCheckinList();
+    }
+
+    function saveProgress(show=false) {
+      try { state.version=3.3; state.revision=(Number(state.revision)||0)+1; state.updatedAt=nowIso(); localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); try{syncChannel?.postMessage({type:'state',state});}catch(_){} scheduleCloudPush(); if(show) toast(cloud.connected?'進度已儲存並排程同步':'進度已儲存於此瀏覽器','success'); }
+      catch(e){ toast('儲存失敗：瀏覽器空間不足','error'); }
+    }
+
+    function loadProgress() {
+      const saved=localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (!saved) { syncInputsFromState(); renderAll(); return; }
+      try {
+        const data=JSON.parse(saved); if(!data || !Array.isArray(data.rounds)) throw new Error('資料格式不符'); state=normalizeState(data); localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+        syncInputsFromState(); rebuildBracket(); renderAll();
+      } catch(e){ toast('舊進度無法讀取，已載入空白 V3','error'); state=makeEmptyState(); syncInputsFromState(); renderAll(); }
+    }
+
+    function resetAll() {
+      if(!requireDirector('重設賽事')) return;
+      if (!confirm('確定清空整個賽事？此動作會刪除名單、籤表與賽果。建議先下載 JSON 備份。')) return;
+      localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LEGACY_STORAGE_KEY); state=makeEmptyState(); undoStack=[];
+      document.getElementById('playerInput').value=''; document.getElementById('inputHint').textContent='尚未載入名單';
+      syncInputsFromState(); renderAll(); switchTab('setup'); toast('已重設賽事');
+    }
+
+    function exportBackup() {
+      const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json;charset=utf-8'});
+      downloadBlob(blob,`${sanitizeFilename(state.title)}-TBF-backup-${Date.now()}.json`);
+      logAction('下載 JSON 賽事備份'); saveProgress(false); renderAudit();
+    }
+
+    function importBackup(event) {
+      if(!requireDirector('匯入備份')){if(event?.target)event.target.value='';return;}
+      const file=event.target.files?.[0]; if(!file) return;
+      const reader=new FileReader();
+      reader.onload=()=>{
+        try {
+          const data=JSON.parse(reader.result);
+          if(!data || !Array.isArray(data.rounds)) throw new Error('不是有效的 TBF 賽事備份');
+          if(state.rounds.length && !confirm('還原備份會覆蓋目前賽事，確定繼續？')) return;
+          pushUndo(); state=normalizeState(data); logAction(`由備份還原：${file.name}`); syncInputsFromState(); rebuildBracket(); renderAll(); saveProgress(false); toast('備份還原完成','success');
+        } catch(e){ toast(`還原失敗：${e.message}`,'error'); }
+        event.target.value='';
+      };
+      reader.readAsText(file,'utf-8');
+    }
+
+    function parseCSV(text) {
+      const rows=[]; let row=[], cell='', inQuotes=false;
+      for(let i=0;i<text.length;i++){
+        const ch=text[i], next=text[i+1];
+        if(ch==='"' && inQuotes && next==='"'){ cell+='"'; i++; }
+        else if(ch==='"'){ inQuotes=!inQuotes; }
+        else if(ch===',' && !inQuotes){ row.push(cell); cell=''; }
+        else if((ch==='\n'||ch==='\r') && !inQuotes){ if(ch==='\r'&&next==='\n') i++; row.push(cell); if(row.some(v=>v.trim()!=='')) rows.push(row); row=[]; cell=''; }
+        else cell+=ch;
+      }
+      row.push(cell); if(row.some(v=>v.trim()!=='')) rows.push(row); return rows;
+    }
+
+    function importCSV(event) {
+      if(!requireDirector('匯入名單')){if(event?.target)event.target.value='';return;}
+      const file=event.target.files?.[0]; if(!file) return;
+      const reader=new FileReader();
+      reader.onload=()=>{
+        const rows=parseCSV(reader.result); if(!rows.length) return toast('CSV 沒有資料','error');
+        const headers=rows[0].map(h=>h.trim().toLowerCase());
+        const nameKeys=['姓名','選手名稱','暱稱','參賽者','name','player','選手'];
+        let nameIdx=headers.findIndex(h=>nameKeys.includes(h));
+        let start=1;
+        if(nameIdx<0){ nameIdx=0; start=0; }
+        const avatarKeys=['圖片網址','頭像','avatar','image','照片網址'];
+        const avatarIdx=headers.findIndex(h=>avatarKeys.includes(h));
+        const teamKeys=['戰隊','隊伍','team'];
+        const teamIdx=headers.findIndex(h=>teamKeys.includes(h));
+        const lines=[];
+        for(let i=start;i<rows.length;i++){
+          const name=(rows[i][nameIdx]||'').trim(); if(!name) continue;
+          const avatar=avatarIdx>=0?(rows[i][avatarIdx]||'').trim():'';
+          const team=teamIdx>=0?(rows[i][teamIdx]||'').trim():'';
+          if (team) lines.push(`${name}|${avatar}|${team}`);
+          else if (avatar) lines.push(`${name}|${avatar}`);
+          else lines.push(name);
+        }
+        document.getElementById('playerInput').value=lines.join('\n'); validateRoster(false); toast(`CSV 已匯入 ${lines.length} 筆名單`,'success'); event.target.value='';
+      };
+      reader.readAsText(file,'utf-8');
+    }
+
+    function exportResultsCSV() {
+      if(!state.rounds.length) return toast('尚未建立賽事','error');
+      const rows=[['場次','輪次','選手1','選手2','比分1','比分2','勝者','戰鬥台','耗時秒數','完成時間']];
+      state.rounds.forEach(round=>round.forEach(m=>{
+        if(m.autoAdvance) return;
+        rows.push([m.id,roundName(m.roundIndex),playerById(m.p1Id)?.name||'',playerById(m.p2Id)?.name||'',m.score1??'',m.score2??'',playerById(m.winnerId)?.name||'',m.completedTableId||'',m.durationSeconds??'',m.completedAt||'']);
+      }));
+      const csv='\uFEFF'+rows.map(r=>r.map(escapeCsv).join(',')).join('\r\n');
+      downloadBlob(new Blob([csv],{type:'text/csv;charset=utf-8'}),`${sanitizeFilename(state.title)}-賽果.csv`);
+      logAction('匯出賽果 CSV'); saveProgress(false); renderAudit();
+    }
+
+    function sanitizeFilename(name) { return (name||'tournament').replace(/[\\/:*?"<>|]/g,'_').slice(0,80); }
+    function downloadBlob(blob,filename){ const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000); }
+
+    function downloadImage() {
+      if(!state.rounds.length) return toast('尚未建立對戰樹','error');
+      if(typeof html2canvas==='undefined') return toast('圖片匯出元件尚未載入，請確認網路連線','error');
+      const now=new Date(); document.getElementById('timestampDisplay').textContent=`EXPORTED: ${now.toLocaleString('zh-TW',{hour12:false})}`;
+      const target=document.getElementById('treeCaptureArea');
+      toast('正在產生對戰樹圖片…');
+      html2canvas(target,{backgroundColor:'#09090b',scale:1.6,useCORS:true,logging:false}).then(canvas=>{
+        canvas.toBlob(blob=>{ if(blob) downloadBlob(blob,`${sanitizeFilename(state.title)}-對戰樹-${Date.now()}.png`); },'image/png');
+      }).catch(()=>toast('圖片匯出失敗；大型 128 人籤表建議改用瀏覽器列印/PDF','error'));
+    }
+
+    let syncChannel=null;
+    try { syncChannel=new BroadcastChannel('tbf-battle-system-v3'); syncChannel.onmessage=(e)=>{ if(e.data?.type==='state'&&e.data.state&&!cloud.connected){ state=normalizeState(e.data.state); syncInputsFromState(); renderAll(); } }; } catch(_){}
+    window.addEventListener('storage',(e)=>{ if(e.key===STORAGE_KEY&&e.newValue&&!cloud.connected){ try{ const incoming=JSON.parse(e.newValue); if(incoming?.rounds){ state=normalizeState(incoming); syncInputsFromState(); renderAll(); } }catch(_){} } });
+    window.addEventListener('beforeunload',()=>saveProgress(false));
+    window.addEventListener('online',()=>{if(clientPrefs.cloudEnabled&&!cloud.connected&&clientPrefs.roomId&&getFirebaseConfig())connectCloud(false)});
+    window.addEventListener('offline',()=>updateCloudStatus('error'));
+    setInterval(refreshLiveClocks,1000);
+    window.onload=()=>{ document.body.classList.add('lite-simple'); loadProgress(); applyModeFromUrl(); syncInputsFromState(); renderAll(); validateRoster(false); if(!document.getElementById('roomIdInput').value&&clientPrefs.roomId)document.getElementById('roomIdInput').value=clientPrefs.roomId; refreshLiteShare(); renderLiteFirebaseReady(); if(shouldSkipCover())hideCover(false);else showCover(); if(clientPrefs.viewMode==='public')setPublicSubView(publicSubView); };
+  </script>
+</body>
+</html>
