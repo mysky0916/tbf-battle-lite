@@ -15,7 +15,7 @@
   <meta name="creator" content="TBF佬暹森">
   <meta name="application-name" content="TBF Battle Lite">
   <meta name="description" content="TBF Battle Lite - A TBF佬暹森 Original tournament control system.">
-  <title>TBF Battle Lite v0.6｜TBF佬暹森品牌版</title>
+  <title>TBF Battle Lite v0.7｜Firebase 正式連線版</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Shojumaru&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -350,7 +350,7 @@
   <section id="countdownOverlay" aria-hidden="true">
     <div class="countdown-ring"></div>
     <div id="countdownNumber">3</div>
-    <div id="countdownLabel">TBF BATTLE LITE v0.6 · MATCH CONTROL INITIALIZING</div>
+    <div id="countdownLabel">TBF BATTLE LITE v0.7 · FIREBASE ONLINE</div>
   </section>
 
   <header class="sticky top-0 z-30 px-4 md:px-6 py-4 bg-zinc-950/95 backdrop-blur border-b border-amber-900/40 shadow-2xl">
@@ -412,7 +412,7 @@
             <div class="font-black text-lg mt-1">建立一次，系統自動產生獨立賽事房間</div>
             <div class="text-xs text-zinc-500 mt-1">正式接上 Lite Firebase 後，每一場賽事都會使用不同 Event / Room ID，不會和其他主辦人的賽事互相覆蓋。</div>
           </div>
-          <div id="liteFirebaseReadyBadge" class="rounded-full px-3 py-2 text-[11px] font-black bg-zinc-900 border border-zinc-700 text-zinc-400">● Lite Firebase 尚未內建</div>
+          <div id="liteFirebaseReadyBadge" class="rounded-full px-3 py-2 text-[11px] font-black bg-zinc-900 border border-zinc-700 text-zinc-400">● Lite Firebase 已內建</div>
         </div>
       </div>
       <div class="bg-zinc-950 p-5 rounded-2xl border border-amber-900/30 gold-border-glow space-y-4">
@@ -615,12 +615,12 @@
           </button>
         </div>
 
-        <div id="liteCloudHint" class="mt-4 text-[11px] text-zinc-500">目前可單機使用。正式上線只差把新的 TBF Battle Lite Firebase Config 內建進此檔案。</div>
+        <div id="liteCloudHint" class="mt-4 text-[11px] text-zinc-500">Lite Firebase 已內建。完成 Anonymous Authentication 與 Security Rules 後即可正式多人同步。</div>
       </div>
 
       <div class="lite-advanced-only grid grid-cols-1 xl:grid-cols-2 gap-4">
         <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4 space-y-4">
-          <div><h3 class="font-black text-amber-300">① Firebase + Anonymous Auth</h3><p class="text-[11px] text-zinc-500 mt-1">V3.3 安全模式需完整 Firebase Web Config（apiKey、projectId、databaseURL）。Web Config 本身不是密碼，真正權限由 Authentication + Database Rules 控制。</p></div>
+          <div><h3 class="font-black text-amber-300">① Firebase + Anonymous Auth</h3><div class="mt-2 rounded-lg border border-emerald-900/50 bg-emerald-950/20 px-3 py-2 text-[11px] text-emerald-300">v0.7 已內建 TBF Battle Lite Firebase；一般使用者不需要再貼 Config。</div><p class="text-[11px] text-zinc-500 mt-1">V3.3 安全模式需完整 Firebase Web Config（apiKey、projectId、databaseURL）。Web Config 本身不是密碼，真正權限由 Authentication + Database Rules 控制。</p></div>
           <textarea id="firebaseConfigInput" rows="5" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-xs font-mono text-zinc-300" placeholder='{"apiKey":"...","authDomain":"YOUR-PROJECT.firebaseapp.com","projectId":"YOUR-PROJECT","databaseURL":"https://YOUR-PROJECT-default-rtdb.asia-southeast1.firebasedatabase.app","appId":"..."}'></textarea>
           <div class="flex gap-2 flex-wrap">
             <button onclick="saveFirebaseConfig()" class="bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 px-3 py-2 rounded-lg text-xs font-bold">💾 儲存設定</button>
@@ -793,11 +793,19 @@
     let currentQrUrl = '';
 
     /* =========================================================
-       TBF Battle Lite v0.6
+       TBF Battle Lite v0.7
        正式上線時只需把新的 Lite Firebase Web Config 貼在這裡一次。
        一般使用者不會看到或操作 Firebase。
        ========================================================= */
-    const TBF_LITE_FIREBASE_CONFIG = null;
+    const TBF_LITE_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCo2qh_KwDACCq7WSXbgt3YL0Wb_ipE1kQ",
+      authDomain: "tbf-battle-lite.firebaseapp.com",
+      projectId: "tbf-battle-lite",
+      databaseURL: "https://tbf-battle-lite-default-rtdb.asia-southeast1.firebasedatabase.app",
+      storageBucket: "tbf-battle-lite.firebasestorage.app",
+      messagingSenderId: "467225382408",
+      appId: "1:467225382408:web:45e404a092c41ffd588bbd"
+    };
     // 範例：
     // const TBF_LITE_FIREBASE_CONFIG = {
     //   apiKey: "YOUR_API_KEY",
@@ -880,7 +888,7 @@
       const b=document.getElementById('liteFirebaseReadyBadge');
       if(!b)return;
       const ok=!!getFirebaseConfig()?.databaseURL;
-      b.textContent=ok?'● Lite Firebase 已就緒':'● Lite Firebase 尚未內建';
+      b.textContent=ok?'● Lite Firebase 已就緒':'● Lite Firebase 已內建';
       b.className='rounded-full px-3 py-2 text-[11px] font-black bg-zinc-900 border '+(ok?'border-emerald-700 text-emerald-300':'border-zinc-700 text-zinc-400');
     }
 
@@ -893,7 +901,7 @@
       if(h){
         if(cloud.connected) h.textContent=`已連線：${room}｜所有分享連結都只會讀取這一場賽事。`;
         else if(getFirebaseConfig()?.databaseURL) h.textContent='Firebase 已就緒。產生代碼後按「建立線上賽事」即可。';
-        else h.textContent='目前可單機使用。正式上線只差把新的 TBF Battle Lite Firebase Config 內建進此檔案。';
+        else h.textContent='Lite Firebase 已內建。完成 Anonymous Authentication 與 Security Rules 後即可正式多人同步。';
       }
     }
     function litePrepareRoom(){
@@ -1090,29 +1098,29 @@
         },
         "state": {
           ".read": true,
-          ".write": "auth != null && (root.child('tbfRooms').child($room).child('meta').child('ownerUid').val() === auth.uid || root.child('tbfRooms').child($room).child('members').child(auth.uid).child('role').val() === 'director')"
+          ".write": "auth != null && (root.child('tbfLiteRooms').child($room).child('meta').child('ownerUid').val() === auth.uid || root.child('tbfLiteRooms').child($room).child('members').child(auth.uid).child('role').val() === 'director')"
         },
         "secrets": {
-          ".read": "auth != null && root.child('tbfRooms').child($room).child('meta').child('ownerUid').val() === auth.uid",
-          ".write": "auth != null && root.child('tbfRooms').child($room).child('meta').child('ownerUid').val() === auth.uid"
+          ".read": "auth != null && root.child('tbfLiteRooms').child($room).child('meta').child('ownerUid').val() === auth.uid",
+          ".write": "auth != null && root.child('tbfLiteRooms').child($room).child('meta').child('ownerUid').val() === auth.uid"
         },
         "members": {
           "$uid": {
-            ".read": "auth != null && (auth.uid === $uid || root.child('tbfRooms').child($room).child('meta').child('ownerUid').val() === auth.uid)",
-            ".write": "auth != null && (root.child('tbfRooms').child($room).child('meta').child('ownerUid').val() === auth.uid || (auth.uid === $uid && !data.exists() && ((newData.child('role').val() === 'director' && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('directorToken').val()) || (newData.child('role').val() === 'judge' && newData.child('tableId').val() === 1 && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('judgeTokens').child('1').val()) || (newData.child('role').val() === 'judge' && newData.child('tableId').val() === 2 && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('judgeTokens').child('2').val()) || (newData.child('role').val() === 'judge' && newData.child('tableId').val() === 3 && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('judgeTokens').child('3').val()) || (newData.child('role').val() === 'judge' && newData.child('tableId').val() === 4 && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('judgeTokens').child('4').val()) || (newData.child('role').val() === 'judge' && newData.child('tableId').val() === 5 && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('judgeTokens').child('5').val()) || (newData.child('role').val() === 'judge' && newData.child('tableId').val() === 6 && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('judgeTokens').child('6').val()) || (newData.child('role').val() === 'judge' && newData.child('tableId').val() === 7 && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('judgeTokens').child('7').val()) || (newData.child('role').val() === 'judge' && newData.child('tableId').val() === 8 && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('judgeTokens').child('8').val()) || (newData.child('role').val() === 'judge' && newData.child('tableId').val() === 9 && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('judgeTokens').child('9').val()) || (newData.child('role').val() === 'judge' && newData.child('tableId').val() === 10 && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('judgeTokens').child('10').val()) || (newData.child('role').val() === 'judge' && newData.child('tableId').val() === 11 && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('judgeTokens').child('11').val()) || (newData.child('role').val() === 'judge' && newData.child('tableId').val() === 12 && newData.child('token').val() === root.child('tbfRooms').child($room).child('secrets').child('judgeTokens').child('12').val()))))"
+            ".read": "auth != null && (auth.uid === $uid || root.child('tbfLiteRooms').child($room).child('meta').child('ownerUid').val() === auth.uid)",
+            ".write": "auth != null && (root.child('tbfLiteRooms').child($room).child('meta').child('ownerUid').val() === auth.uid || (auth.uid === $uid && !data.exists() && ((newData.child('role').val() === 'director' && newData.child('token').val() === root.child('tbfLiteRooms').child($room).child('secrets').child('directorToken').val()) || (newData.child('role').val() === 'judge' && newData.child('token').val() === root.child('tbfLiteRooms').child($room).child('secrets').child('judgeTokens').child(newData.child('tableId').val()).val()))))"
           }
         },
         "submissions": {
           "$sid": {
-            ".read": "auth != null && (root.child('tbfRooms').child($room).child('meta').child('ownerUid').val() === auth.uid || root.child('tbfRooms').child($room).child('members').child(auth.uid).child('role').val() === 'director')",
-            ".write": "auth != null && (root.child('tbfRooms').child($room).child('meta').child('ownerUid').val() === auth.uid || root.child('tbfRooms').child($room).child('members').child(auth.uid).child('role').val() === 'director' || (!data.exists() && root.child('tbfRooms').child($room).child('members').child(auth.uid).child('role').val() === 'judge' && newData.child('uid').val() === auth.uid && newData.child('tableId').val() === root.child('tbfRooms').child($room).child('members').child(auth.uid).child('tableId').val()))",
+            ".read": "auth != null && (root.child('tbfLiteRooms').child($room).child('meta').child('ownerUid').val() === auth.uid || root.child('tbfLiteRooms').child($room).child('members').child(auth.uid).child('role').val() === 'director')",
+            ".write": "auth != null && (root.child('tbfLiteRooms').child($room).child('meta').child('ownerUid').val() === auth.uid || root.child('tbfLiteRooms').child($room).child('members').child(auth.uid).child('role').val() === 'director' || (!data.exists() && root.child('tbfLiteRooms').child($room).child('members').child(auth.uid).child('role').val() === 'judge' && newData.child('uid').val() === auth.uid && newData.child('tableId').val() === root.child('tbfLiteRooms').child($room).child('members').child(auth.uid).child('tableId').val()))",
             ".validate": "newData.val() === null || (newData.hasChildren(['uid','tableId','matchId','winnerId']) && newData.child('uid').isString() && newData.child('matchId').isString() && newData.child('winnerId').isString() && newData.child('tableId').isNumber() && newData.child('tableId').val() >= 1 && newData.child('tableId').val() <= 12 && (!newData.child('score1').exists() || (newData.child('score1').isNumber() && newData.child('score1').val() >= 0 && newData.child('score1').val() <= 99)) && (!newData.child('score2').exists() || (newData.child('score2').isNumber() && newData.child('score2').val() >= 0 && newData.child('score2').val() <= 99)))"
           }
         },
         "presence": {
           ".read": true,
           "$uid": {
-            ".write": "auth != null && auth.uid === $uid && (newData.val() === null || newData.child('role').val() === 'public' || (root.child('tbfRooms').child($room).child('members').child(auth.uid).child('role').val() === newData.child('role').val() && (newData.child('role').val() !== 'judge' || root.child('tbfRooms').child($room).child('members').child(auth.uid).child('tableId').val() === newData.child('tableId').val())))",
+            ".write": "auth != null && auth.uid === $uid && (newData.val() === null || newData.child('role').val() === 'public' || (root.child('tbfLiteRooms').child($room).child('members').child(auth.uid).child('role').val() === newData.child('role').val() && (newData.child('role').val() !== 'judge' || root.child('tbfLiteRooms').child($room).child('members').child(auth.uid).child('tableId').val() === newData.child('tableId').val())))",
             ".validate": "newData.val() === null || (newData.hasChildren(['role','tableId','online']) && (newData.child('role').val() === 'public' || newData.child('role').val() === 'director' || newData.child('role').val() === 'judge'))"
           }
         }
