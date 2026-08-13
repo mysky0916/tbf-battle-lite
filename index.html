@@ -15,7 +15,7 @@
   <meta name="creator" content="TBF佬暹森">
   <meta name="application-name" content="TBF Battle Lite">
   <meta name="description" content="TBF Battle Lite - A TBF佬暹森 Original tournament control system.">
-  <title>TBF Battle Lite v0.7｜Firebase 正式連線版</title>
+  <title>TBF Battle Lite v0.8.1.1｜先季殿・後冠亞</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Shojumaru&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -328,14 +328,18 @@
           <h1 class="cover-title mt-5">天賦螺賽事系統<br>Battle Lite</h1>
           <div class="cover-subtitle mt-4 text-sm md:text-base font-black tracking-[.28em] text-amber-300/90">SINGLE ELIMINATION · LIVE CALLING · MULTI EVENT</div>
           <div class="cover-desc mt-6 cover-desc-panel max-w-2xl mx-auto lg:mx-0">
-            <div class="text-base md:text-lg font-black text-white">3.2.1. GO~SHOOT!! → 進入比賽控制頁</div>
-            <p class="mt-2 text-sm md:text-base text-zinc-300 leading-7">適合小型賽事 無投影設備。</p>
+            <div class="text-base md:text-lg font-black text-white">動畫封面 → 進入比賽控制頁</div>
+            <p class="mt-2 text-sm md:text-base text-zinc-300 leading-7">適合現場開賽展示。先播放品牌感封面，再由主辦人一鍵進入控制頁面。保留單淘汰、派台、候賽叫號與獨立賽事房間，讓不同主辦可同時進行、互不干擾。</p>
           </div>
           <div class="cover-cta-group mt-8 flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
             <button onclick="startBattleCountdown()" class="cover-cta-main px-8 py-4 rounded-full text-base md:text-lg active:scale-95 transition-all duration-300">準備好就開始</button>
             <button onclick="enterOnlineSetup()" class="cover-cta-secondary px-6 py-4 rounded-full text-sm font-black active:scale-95 transition-all duration-300">加入既有賽事</button>
             <button onclick="enterBattleSystem('public')" class="cover-cta-secondary px-6 py-4 rounded-full text-sm font-black active:scale-95 transition-all duration-300">公開賽程模式</button>
           </div>
+          <div class="cover-mini-actions mt-7 grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-3xl mx-auto lg:mx-0">
+            <div class="rounded-2xl border border-white/10 bg-white/5 px-4 py-3"><div class="text-xs font-black text-amber-300">① 動畫封面</div><div class="text-[11px] text-zinc-400 mt-1">開場更有儀式感</div></div>
+            <div class="rounded-2xl border border-white/10 bg-white/5 px-4 py-3"><div class="text-xs font-black text-amber-300">② 進控制頁</div><div class="text-[11px] text-zinc-400 mt-1">直接管理賽事流程</div></div>
+            <div class="rounded-2xl border border-white/10 bg-white/5 px-4 py-3"><div class="text-xs font-black text-amber-300">③ 即時叫號</div><div class="text-[11px] text-zinc-400 mt-1">派台與候賽同步顯示</div></div>
           </div>
           <div class="cover-footer-note mt-6 text-[11px] text-zinc-500 leading-6">如果是從主辦連結、裁判連結或公開看板連結進入，系統仍會自動略過封面，直接進入對應頁面。</div>
         </div>
@@ -346,7 +350,7 @@
   <section id="countdownOverlay" aria-hidden="true">
     <div class="countdown-ring"></div>
     <div id="countdownNumber">3</div>
-    <div id="countdownLabel">TBF BATTLE LITE v0.7 · FIREBASE ONLINE</div>
+    <div id="countdownLabel">TBF BATTLE LITE v0.8.1 · BRONZE FIRST · FINAL LAST</div>
   </section>
 
   <header class="sticky top-0 z-30 px-4 md:px-6 py-4 bg-zinc-950/95 backdrop-blur border-b border-amber-900/40 shadow-2xl">
@@ -450,6 +454,13 @@
               <option value="0">不限制</option><option value="3">先到 3 分</option><option value="4" selected>先到 4 分</option><option value="5">先到 5 分</option><option value="7">先到 7 分</option>
             </select>
           </div>
+          <div>
+            <label class="block text-xs font-bold text-amber-500 mb-1">名次賽</label>
+            <label class="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2.5 text-xs font-bold flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="thirdPlaceEnabledInput" checked onchange="toggleThirdPlaceEnabled()"> 啟用季軍／殿軍戰
+            </label>
+            <div class="text-[10px] text-zinc-600 mt-1">流程固定：準決賽 → 季軍／殿軍戰 → 冠軍／亞軍戰（冠軍戰壓軸）</div>
+          </div>
           <div class="lite-advanced-only">
             <label class="block text-xs font-bold text-amber-500 mb-1">對戰樹顯示</label>
             <label class="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2.5 text-xs font-bold flex items-center gap-2 cursor-pointer">
@@ -543,6 +554,16 @@
         <div id="winnerText" class="text-3xl font-black gold-gradient-text mt-1"></div>
       </section>
 
+      <section id="placementBanner" class="hidden bg-zinc-950 border border-zinc-800 rounded-2xl p-4">
+        <div class="text-xs font-black text-zinc-500 tracking-widest mb-3 text-center">FINAL PLACEMENT</div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-center">
+          <div class="bg-amber-950/30 border border-amber-700/50 rounded-xl p-3"><div class="text-[10px] text-amber-400 font-black">🏆 冠軍</div><div id="place1Text" class="font-black mt-1"></div></div>
+          <div class="bg-zinc-900 border border-zinc-700 rounded-xl p-3"><div class="text-[10px] text-zinc-400 font-black">🥈 亞軍</div><div id="place2Text" class="font-black mt-1"></div></div>
+          <div class="bg-orange-950/20 border border-orange-800/50 rounded-xl p-3"><div class="text-[10px] text-orange-300 font-black">🥉 季軍</div><div id="place3Text" class="font-black mt-1"></div></div>
+          <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-3"><div class="text-[10px] text-zinc-500 font-black">4️⃣ 殿軍</div><div id="place4Text" class="font-black mt-1"></div></div>
+        </div>
+      </section>
+
       <div id="directorBracketSummary" class="bracket-summary border border-amber-900/40 rounded-2xl px-4 py-3 text-xs text-amber-200"></div>
 
       <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4 flex flex-wrap justify-between gap-3 items-center">
@@ -555,7 +576,7 @@
           <div class="tbf-watermark">A TBF佬暹森 ORIGINAL</div>
           <div class="text-center mb-5">
             <h2 id="captureTitle" class="text-2xl md:text-3xl font-black gold-gradient-text tracking-wider">2026 第一屆對決賽</h2>
-            <p class="text-[10px] text-zinc-500 tracking-widest mt-1">SINGLE ELIMINATION TOURNAMENT · TBF BATTLE LITE</p>
+            <p class="text-[10px] text-zinc-500 tracking-widest mt-1">BRONZE MATCH FIRST · CHAMPIONSHIP FINAL LAST · TBF BATTLE LITE</p>
           </div>
           <div class="tree-viewport"><div id="treeContainer" class="tree-container"></div></div>
           <div class="mt-5 pt-3 border-t border-zinc-900 flex flex-wrap justify-between gap-2 items-center text-[10px] text-zinc-500 font-mono">
@@ -709,6 +730,14 @@
           <div class="h-3 rounded-full overflow-hidden progress-track"><div id="publicProgressBar" class="h-full progress-fill" style="width:0%"></div></div>
         </div>
         <div id="publicChampion" class="hidden bg-gradient-to-r from-amber-950 via-zinc-900 to-amber-950 border border-amber-500/50 rounded-2xl p-6 text-center gold-border-glow"></div>
+        <div id="publicPlacements" class="hidden bg-zinc-950 border border-zinc-800 rounded-2xl p-4">
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-center text-sm">
+            <div class="rounded-xl border border-amber-800/50 p-3"><div class="text-[10px] text-amber-400 font-black">🏆 冠軍</div><div id="publicPlace1" class="font-black mt-1"></div></div>
+            <div class="rounded-xl border border-zinc-700 p-3"><div class="text-[10px] text-zinc-400 font-black">🥈 亞軍</div><div id="publicPlace2" class="font-black mt-1"></div></div>
+            <div class="rounded-xl border border-orange-900/50 p-3"><div class="text-[10px] text-orange-300 font-black">🥉 季軍</div><div id="publicPlace3" class="font-black mt-1"></div></div>
+            <div class="rounded-xl border border-zinc-800 p-3"><div class="text-[10px] text-zinc-500 font-black">4️⃣ 殿軍</div><div id="publicPlace4" class="font-black mt-1"></div></div>
+          </div>
+        </div>
         <div>
           <div class="flex justify-between items-end mb-3"><div><h3 class="text-xl font-black text-amber-300">⚔️ 現在進行</h3><p class="text-xs text-zinc-500">請選手留意自己的戰鬥台</p></div><div id="publicLiveCount" class="text-xs text-zinc-500"></div></div>
           <div id="publicTableGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"></div>
@@ -789,7 +818,7 @@
     let currentQrUrl = '';
 
     /* =========================================================
-       TBF Battle Lite v0.7
+       TBF Battle Lite v0.8.1
        正式上線時只需把新的 Lite Firebase Web Config 貼在這裡一次。
        一般使用者不會看到或操作 Firebase。
        ========================================================= */
@@ -830,6 +859,7 @@
         autoDispatch: true,
         seedCount: 0,
         targetScore: 4,
+        thirdPlaceEnabled: true,
         smartByeDisplay: true,
         createdAt: null,
         draftId: null,
@@ -861,9 +891,9 @@
     function normalizeState(data) {
       const base=makeEmptyState(); const s={...base,...(data||{})}; s.version=3.3;
       s.players=Array.isArray(s.players)?s.players:[]; s.rosterDraft=Array.isArray(s.rosterDraft)?s.rosterDraft:[]; s.initialSlots=Array.isArray(s.initialSlots)?s.initialSlots:[]; s.rounds=Array.isArray(s.rounds)?s.rounds:[]; s.audit=Array.isArray(s.audit)?s.audit:[]; s.draftHistory=Array.isArray(s.draftHistory)?s.draftHistory:[];
-      s.tables=Array.isArray(s.tables)?s.tables:makeTables(Number(s.tableCount)||4); s.tableCount=Number(s.tableCount)||s.tables.length||4; s.targetScore=s.targetScore??4; s.smartByeDisplay=s.smartByeDisplay!==false; s.revision=Number(s.revision)||0;
+      s.tables=Array.isArray(s.tables)?s.tables:makeTables(Number(s.tableCount)||4); s.tableCount=Number(s.tableCount)||s.tables.length||4; s.targetScore=s.targetScore??4; s.thirdPlaceEnabled=s.thirdPlaceEnabled!==false; s.smartByeDisplay=s.smartByeDisplay!==false; s.revision=Number(s.revision)||0;
       s.tables.forEach((t,i)=>{t.id=Number(t.id)||i+1;if(t.enabled===undefined)t.enabled=true;if(t.currentMatchId===undefined)t.currentMatchId=null;});
-      s.rounds.flat().forEach(m=>{if(m.startedAt===undefined)m.startedAt=null;if(m.durationSeconds===undefined)m.durationSeconds=null;if(m.completedTableId===undefined)m.completedTableId=null;if(m.held===undefined)m.held=false;if(m.holdReason===undefined)m.holdReason='';if(m.updatedAt===undefined)m.updatedAt=null;});
+      s.rounds.flat().forEach(m=>{if(m.startedAt===undefined)m.startedAt=null;if(m.durationSeconds===undefined)m.durationSeconds=null;if(m.completedTableId===undefined)m.completedTableId=null;if(m.held===undefined)m.held=false;if(m.holdReason===undefined)m.holdReason='';if(m.updatedAt===undefined)m.updatedAt=null;if(m.placementType===undefined)m.placementType='';});
       delete s.viewMode; delete s.judgeTableId; return s;
     }
 
@@ -1444,6 +1474,7 @@
       state.tables = makeTables(tableCount);
       state.seedCount = seedCount;
       state.targetScore = Number(document.getElementById('targetScoreInput').value) || 0;
+      state.thirdPlaceEnabled = document.getElementById('thirdPlaceEnabledInput')?.checked !== false;
       state.smartByeDisplay = preservedSmartByeDisplay;
       state.autoDispatch = true;
       state.createdAt = nowText();
@@ -1455,7 +1486,7 @@
 
       buildEmptyRounds();
       rebuildBracket();
-      logAction(`建立賽事：${orderedPlayers.length} 人、${size} 格籤表、${size - orderedPlayers.length} 個輪空、${tableCount} 台${parsed.fromCheckin?'（依報到名單）':''}`);
+      logAction(`建立賽事：${orderedPlayers.length} 人、${size} 格籤表、${size - orderedPlayers.length} 個輪空、${tableCount} 台${state.thirdPlaceEnabled&&orderedPlayers.length>=4?'、含季軍戰':''}${parsed.fromCheckin?'（依報到名單）':''}`);
       if (seedCount) logAction(`啟用前 ${seedCount} 名種子保護`);
       logAction(`抽籤證明｜${state.draftId}｜Seed ${state.draftSeed}${state.bracketLocked?'｜已鎖定':''}`);
       dispatchMatches(false);
@@ -1501,6 +1532,177 @@
         matchCount = Math.floor(matchCount / 2);
         roundIndex++;
       }
+
+      // v0.8：季軍戰不改變主淘汰樹晉級結構，
+      // 僅作為最後一輪中的第二張「名次賽」卡。
+      if (state.thirdPlaceEnabled && state.players.length >= 4 && state.rounds.length >= 2) {
+        const finalRoundIndex = state.rounds.length - 1;
+        state.rounds[finalRoundIndex].push({
+          id: 'BRONZE',
+          roundIndex: finalRoundIndex,
+          matchIndex: 1,
+          placementType: 'third',
+          p1Id: null, p2Id: null,
+          winnerId: null,
+          score1: null, score2: null,
+          status: 'pending',
+          tableId: null,
+          autoAdvance: false,
+          completedAt: null,
+          startedAt: null,
+          durationSeconds: null,
+          completedTableId: null,
+          held: false,
+          holdReason: '',
+          updatedAt: null
+        });
+      }
+    }
+
+
+
+    function getChampionshipMatch() {
+      if (!state.rounds.length) return null;
+      return state.rounds[state.rounds.length - 1]?.find(m => !m.placementType) || state.rounds[state.rounds.length - 1]?.[0] || null;
+    }
+
+    function isChampionshipMatch(match) {
+      const final = getChampionshipMatch();
+      return !!(match && final && match.id === final.id);
+    }
+
+    function championshipBlockedByBronze(match) {
+      if (!isChampionshipMatch(match)) return false;
+      if (!state.thirdPlaceEnabled || state.players.length < 4) return false;
+      const bronze = getThirdPlaceMatch();
+      // 只要季軍戰存在且尚未完成，冠軍戰就不能派台。
+      return !!(bronze && !bronze.winnerId);
+    }
+
+    function getThirdPlaceMatch() {
+      if (!state.rounds.length) return null;
+      return state.rounds[state.rounds.length - 1]?.find(m => m.placementType === 'third') || null;
+    }
+
+    function createThirdPlaceMatch() {
+      const finalRoundIndex = state.rounds.length - 1;
+      return {
+        id: 'BRONZE',
+        roundIndex: finalRoundIndex,
+        matchIndex: 1,
+        placementType: 'third',
+        p1Id: null, p2Id: null,
+        winnerId: null,
+        score1: null, score2: null,
+        status: 'pending',
+        tableId: null,
+        autoAdvance: false,
+        completedAt: null,
+        startedAt: null,
+        durationSeconds: null,
+        completedTableId: null,
+        held: false,
+        holdReason: '',
+        updatedAt: null
+      };
+    }
+
+    function ensureThirdPlaceStructure() {
+      if (!state.rounds.length) return;
+      const finalRound = state.rounds[state.rounds.length - 1];
+      const idx = finalRound.findIndex(m => m.placementType === 'third');
+      const shouldExist = state.thirdPlaceEnabled && state.players.length >= 4 && state.rounds.length >= 2;
+
+      if (shouldExist && idx < 0) {
+        finalRound.push(createThirdPlaceMatch());
+      } else if (!shouldExist && idx >= 0) {
+        const bronze = finalRound[idx];
+        if (bronze?.tableId) releaseMatchFromTable(bronze.id, false);
+        finalRound.splice(idx, 1);
+      }
+
+      finalRound.forEach((m, i) => {
+        m.roundIndex = state.rounds.length - 1;
+        m.matchIndex = i;
+      });
+    }
+
+    function semifinalLoser(match) {
+      if (!match || !match.winnerId || match.autoAdvance) return null;
+      if (!match.p1Id || !match.p2Id || match.p1Id === BYE_ID || match.p2Id === BYE_ID) return null;
+      if (match.winnerId === match.p1Id) return match.p2Id;
+      if (match.winnerId === match.p2Id) return match.p1Id;
+      return null;
+    }
+
+    function matchName(match) {
+      return match?.placementType === 'third' ? '季軍戰' : roundName(match?.roundIndex ?? 0);
+    }
+
+    function getPlacements() {
+      if (!state.rounds.length) return { first:null, second:null, third:null, fourth:null };
+      const final = state.rounds[state.rounds.length - 1]?.[0];
+      const bronze = getThirdPlaceMatch();
+      const first = final?.winnerId ? playerById(final.winnerId) : null;
+      const secondId = final?.winnerId ? (final.p1Id === final.winnerId ? final.p2Id : final.p1Id) : null;
+      const second = secondId && secondId !== BYE_ID ? playerById(secondId) : null;
+      const third = bronze?.winnerId ? playerById(bronze.winnerId) : null;
+      const fourthId = bronze?.winnerId ? (bronze.p1Id === bronze.winnerId ? bronze.p2Id : bronze.p1Id) : null;
+      const fourth = fourthId && fourthId !== BYE_ID ? playerById(fourthId) : null;
+      return { first, second, third, fourth };
+    }
+
+    function renderPlacements() {
+      const p = getPlacements();
+      const banner = document.getElementById('placementBanner');
+      if (banner) {
+        const show = !!(p.first || p.second || p.third || p.fourth);
+        banner.classList.toggle('hidden', !show);
+        const vals = [
+          ['place1Text', p.first?.name || '待定'],
+          ['place2Text', p.second?.name || '待定'],
+          ['place3Text', state.thirdPlaceEnabled ? (p.third?.name || '待定') : '未啟用'],
+          ['place4Text', state.thirdPlaceEnabled ? (p.fourth?.name || '待定') : '未啟用']
+        ];
+        vals.forEach(([id, value]) => { const el=document.getElementById(id); if(el) el.textContent=value; });
+      }
+
+      const pb = document.getElementById('publicPlacements');
+      if (pb) {
+        const show = !!(p.first || p.second || p.third || p.fourth);
+        pb.classList.toggle('hidden', !show);
+        const vals = [
+          ['publicPlace1', p.first?.name || '待定'],
+          ['publicPlace2', p.second?.name || '待定'],
+          ['publicPlace3', state.thirdPlaceEnabled ? (p.third?.name || '待定') : '未啟用'],
+          ['publicPlace4', state.thirdPlaceEnabled ? (p.fourth?.name || '待定') : '未啟用']
+        ];
+        vals.forEach(([id, value]) => { const el=document.getElementById(id); if(el) el.textContent=value; });
+      }
+    }
+
+    function toggleThirdPlaceEnabled() {
+      if(!requireDirector('調整季軍戰')) return;
+      const el = document.getElementById('thirdPlaceEnabledInput');
+      const enabled = el ? el.checked : true;
+
+      if (state.rounds.length && state.thirdPlaceEnabled !== enabled) {
+        const bronze = getThirdPlaceMatch();
+        const hasProgress = !!(bronze && (bronze.winnerId || bronze.tableId || bronze.completedAt));
+        if (hasProgress && !confirm('變更季軍戰設定會清除目前季軍戰賽果／派台。確定繼續？')) {
+          if(el) el.checked = state.thirdPlaceEnabled !== false;
+          return;
+        }
+      }
+
+      pushUndo();
+      state.thirdPlaceEnabled = enabled;
+      ensureThirdPlaceStructure();
+      rebuildBracket();
+      if (state.autoDispatch) dispatchMatches(false);
+      renderAll();
+      saveProgress(false);
+      toast(enabled ? '已啟用季軍／殿軍戰' : '已停用季軍／殿軍戰', 'success');
     }
 
     function playerById(id) {
@@ -1515,11 +1717,16 @@
 
     function rebuildBracket() {
       if (!state.rounds.length) return;
+      ensureThirdPlaceStructure();
       for (let r = 0; r < state.rounds.length; r++) {
         for (let m = 0; m < state.rounds[r].length; m++) {
           const match = state.rounds[r][m];
           const oldP1 = match.p1Id, oldP2 = match.p2Id;
-          if (r === 0) {
+          if (match.placementType === 'third') {
+            const semifinals = state.rounds[state.rounds.length - 2] || [];
+            match.p1Id = semifinalLoser(semifinals[0]);
+            match.p2Id = semifinalLoser(semifinals[1]);
+          } else if (r === 0) {
             match.p1Id = state.initialSlots[m*2]?.id || null;
             match.p2Id = state.initialSlots[m*2+1]?.id || null;
           } else {
@@ -1563,15 +1770,33 @@
         }
       }
       const champion = getChampion();
+      const bronze = getThirdPlaceMatch();
       const banner = document.getElementById('winnerBanner');
       const winnerText = document.getElementById('winnerText');
+      const thirdRequired = !!(state.thirdPlaceEnabled && bronze && bronze.p1Id && bronze.p2Id);
+      state.tournamentStatus = champion && (!thirdRequired || bronze.winnerId) ? 'completed' : (state.rounds.length ? 'live' : 'setup');
       if (banner && winnerText) {
-        if (champion) { state.tournamentStatus='completed'; winnerText.textContent = champion.name; banner.classList.remove('hidden'); }
+        if (champion) { winnerText.textContent = champion.name; banner.classList.remove('hidden'); }
         else banner.classList.add('hidden');
       }
+      renderPlacements();
     }
 
     function clearDescendants(roundIndex, matchIndex) {
+      // 準決賽或更早結果變更，都可能影響季軍戰參賽者。
+      const bronze = getThirdPlaceMatch();
+      const semifinalIndex = state.rounds.length - 2;
+      if (bronze && roundIndex <= semifinalIndex) {
+        releaseMatchFromTable(bronze.id, false);
+        bronze.winnerId = null;
+        bronze.score1 = null; bronze.score2 = null;
+        bronze.completedAt = null;
+        bronze.startedAt = null;
+        bronze.durationSeconds = null;
+        bronze.completedTableId = null;
+        bronze.held = false; bronze.holdReason = '';
+        bronze.status = 'pending';
+      }
       let r = roundIndex + 1;
       let m = Math.floor(matchIndex / 2);
       while (r < state.rounds.length) {
@@ -1593,6 +1818,9 @@
     }
 
     function hasAffectedDescendants(roundIndex, matchIndex) {
+      const bronze = getThirdPlaceMatch();
+      const semifinalIndex = state.rounds.length - 2;
+      if (bronze && roundIndex <= semifinalIndex && (bronze.winnerId || bronze.tableId || bronze.status === 'assigned')) return true;
       let r = roundIndex + 1;
       let m = Math.floor(matchIndex / 2);
       while (r < state.rounds.length) {
@@ -1648,13 +1876,23 @@
       const out = [];
       state.rounds.forEach(round => round.forEach(match => {
         if (match.winnerId || match.held || !match.p1Id || !match.p2Id || match.p1Id === BYE_ID || match.p2Id === BYE_ID) return;
+        if (championshipBlockedByBronze(match)) return;
         if (includeAssigned || !match.tableId) out.push(match);
       }));
       return out.sort((a,b) => a.roundIndex - b.roundIndex || a.matchIndex - b.matchIndex);
     }
 
     function getWaitingMatchesIncludingHeld(){
-      const out=[];state.rounds.forEach(round=>round.forEach(match=>{if(match.winnerId||match.tableId||!match.p1Id||!match.p2Id||match.p1Id===BYE_ID||match.p2Id===BYE_ID)return;out.push(match)}));return out.sort((a,b)=>a.roundIndex-b.roundIndex||a.matchIndex-b.matchIndex);
+      const out=[];
+      state.rounds.forEach(round=>round.forEach(match=>{
+        if(match.winnerId||match.tableId||!match.p1Id||!match.p2Id||match.p1Id===BYE_ID||match.p2Id===BYE_ID)return;
+        out.push(match);
+      }));
+      return out.sort((a,b)=>{
+        const ab=championshipBlockedByBronze(a)?1:0, bb=championshipBlockedByBronze(b)?1:0;
+        if(ab!==bb)return ab-bb;
+        return a.roundIndex-b.roundIndex||a.matchIndex-b.matchIndex;
+      });
     }
 
     function toggleMatchHold(matchId){
@@ -1666,6 +1904,7 @@
       if(!requireDirector('手動派台'))return;
       const match=findMatch(matchId),table=state.tables.find(t=>t.id===Number(tableId));if(!match||!table)return;
       if(table.enabled===false)return toast(`${table.id} 號台目前暫停`,'error'); if(table.currentMatchId)return toast(`${table.id} 號台目前已有比賽`,'error'); if(match.winnerId||match.tableId||match.held)return toast('此場目前無法派台','error');
+      if(championshipBlockedByBronze(match))return toast('冠軍戰為壓軸賽：請先完成季軍／殿軍戰','error');
       pushUndo(); table.currentMatchId=match.id;match.tableId=table.id;match.status='assigned';match.startedAt=nowIso();match.updatedAt=nowIso();logAction(`手動派台｜${match.id} → ${table.id} 號台｜${playerById(match.p1Id)?.name} vs ${playerById(match.p2Id)?.name}`);renderAll();saveProgress(false);announceMatch(match.id,table.id,false);
     }
 
@@ -1837,7 +2076,7 @@
       const firstActual=firstRound.filter(m=>m.p1Id&&m.p2Id&&m.p1Id!==BYE_ID&&m.p2Id!==BYE_ID).length;
       return {players,size,byes,actual,firstActual};
     }
-    function bracketSummaryText(){const x=getBracketSummaryData();if(!x.players)return '尚未建立賽事';return `${x.players} 人參賽｜${x.size} 格籤表｜${x.byes} 人首輪輪空｜首輪實戰 ${x.firstActual} 場｜正式比賽共 ${x.actual} 場${state.smartByeDisplay?'｜已智慧隱藏輪空卡':''}`;}
+    function bracketSummaryText(){const x=getBracketSummaryData();if(!x.players)return '尚未建立賽事';const placement=(state.thirdPlaceEnabled&&x.players>=4)?1:0;return `${x.players} 人參賽｜${x.size} 格籤表｜${x.byes} 人首輪輪空｜首輪實戰 ${x.firstActual} 場｜正式比賽共 ${x.actual+placement} 場${placement?'（含季軍戰）':''}${state.smartByeDisplay?'｜已智慧隱藏輪空卡':''}`;}
     function renderBracketSummaries(){
       const text=bracketSummaryText();['directorBracketSummary','publicBracketSummary'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=text;});
     }
@@ -1848,12 +2087,12 @@
       if(!state.rounds.length){container.innerHTML='<div class="text-zinc-600 text-sm py-16 px-8">尚未建立對戰樹</div>';return}
       state.rounds.forEach((round,rIdx)=>{
         const col=document.createElement('div');col.className='public-round-column';
-        const title=document.createElement('div');title.className='sticky top-0 z-10 text-center text-xs font-black text-amber-500 tracking-widest mb-2 uppercase bg-zinc-950/95 py-2';title.textContent=roundName(rIdx);col.appendChild(title);
+        const title=document.createElement('div');title.className='sticky top-0 z-10 text-center text-xs font-black text-amber-500 tracking-widest mb-2 uppercase bg-zinc-950/95 py-2';title.textContent=(rIdx===state.rounds.length-1 && round.some(m=>m.placementType==='third'))?'總決賽／季軍戰':roundName(rIdx);col.appendChild(title);
         let hiddenByeCount=0;
         round.forEach(match=>{
           if(shouldHideByeMatch(match)){hiddenByeCount++;return;}
           const card=document.createElement('div');card.className=`match-card bg-zinc-900 border rounded-xl p-2 flex flex-col gap-1.5 ${match.tableId?'border-rose-700/70':match.winnerId?'border-emerald-900/60':'border-zinc-800'}`;
-          const meta=document.createElement('div');meta.className='flex justify-between text-[9px] text-zinc-600 px-1';const mid=document.createElement('span');mid.textContent=match.id;meta.appendChild(mid);if(match.tableId){const t=document.createElement('span');t.textContent=`${match.tableId}號台`;t.className='text-rose-300 font-black';meta.appendChild(t)}card.appendChild(meta);
+          const meta=document.createElement('div');meta.className='flex justify-between text-[9px] text-zinc-600 px-1';const mid=document.createElement('span');mid.textContent=match.placementType==='third'?'🥉 季軍戰':match.id;meta.appendChild(mid);if(match.tableId){const t=document.createElement('span');t.textContent=`${match.tableId}號台`;t.className='text-rose-300 font-black';meta.appendChild(t)}card.appendChild(meta);
           [match.p1Id,match.p2Id].forEach(id=>{const p=playerById(id),isBye=id===BYE_ID,isWinner=!!id&&match.winnerId===id;const row=document.createElement('div');row.className=`w-full p-2 text-xs font-bold rounded-lg flex items-center gap-2 border ${isWinner?'bg-gradient-to-r from-amber-500 to-yellow-600 text-black border-amber-400 font-black':'bg-zinc-950 text-zinc-300 border-zinc-800'} ${isBye||!id?'opacity-40':''}`;const label=document.createElement('span');label.className='truncate flex-1';label.textContent=p?.name||(isBye?'BYE':'待前輪勝者');row.appendChild(label);if(isWinner&&!match.autoAdvance){const w=document.createElement('span');w.className='text-[9px] font-black';w.textContent='WIN';row.appendChild(w)}card.appendChild(row)});
           col.appendChild(card);
         });
@@ -1879,12 +2118,24 @@
     function matchStatusForPlayer(playerId) {
       if(!playerId) return {label:'未知',detail:''};
       const current=state.rounds.flat().find(m=>m.tableId && !m.winnerId && [m.p1Id,m.p2Id].includes(playerId));
-      if(current) return {label:`⚔️ ${current.tableId} 號台比賽中`, detail:`${current.id}｜${roundName(current.roundIndex)}`};
+      if(current) return {label:`⚔️ ${current.tableId} 號台比賽中`, detail:`${current.id}｜${matchName(current)}`};
+      const final=getChampionshipMatch();
+      if(final && championshipBlockedByBronze(final) && [final.p1Id,final.p2Id].includes(playerId)) {
+        return {label:'🏆 冠軍戰壓軸等待',detail:'季軍／殿軍戰完成後開打'};
+      }
       const ready=getReadyMatches(false).find(m=>[m.p1Id,m.p2Id].includes(playerId));
-      if(ready) { const pos=getReadyMatches(false).findIndex(m=>m.id===ready.id)+1; return {label:`📣 候賽第 ${pos} 場`,detail:`${ready.id}｜${roundName(ready.roundIndex)}`}; }
+      if(ready) { const pos=getReadyMatches(false).findIndex(m=>m.id===ready.id)+1; return {label:`📣 候賽第 ${pos} 場`,detail:`${ready.id}｜${matchName(ready)}`}; }
+      const bronze=getThirdPlaceMatch();
+      if(bronze && !bronze.winnerId && [bronze.p1Id,bronze.p2Id].includes(playerId)) {
+        return {label:'🥉 等待季軍戰',detail:bronze.p1Id&&bronze.p2Id?'季軍戰已成局，等待派台':'等待另一場準決賽結果'};
+      }
+      const placements=getPlacements();
+      if(placements.first?.id===playerId) return {label:'🏆 總冠軍',detail:'第 1 名'};
+      if(placements.second?.id===playerId) return {label:'🥈 亞軍',detail:'第 2 名'};
+      if(placements.third?.id===playerId) return {label:'🥉 季軍',detail:'第 3 名'};
+      if(placements.fourth?.id===playerId) return {label:'4️⃣ 殿軍',detail:'第 4 名'};
       const lost=state.rounds.flat().find(m=>m.winnerId && [m.p1Id,m.p2Id].includes(playerId) && m.winnerId!==playerId);
-      if(lost) return {label:'❌ 已淘汰',detail:`止步 ${roundName(lost.roundIndex)}｜${lost.id}`};
-      const champ=getChampion(); if(champ?.id===playerId) return {label:'🏆 總冠軍',detail:'賽事已完成'};
+      if(lost) return {label:'❌ 已淘汰',detail:`止步 ${matchName(lost)}｜${lost.id}`};
       const advanced=state.rounds.flat().filter(m=>m.winnerId===playerId).sort((a,b)=>b.roundIndex-a.roundIndex)[0];
       if(advanced) return {label:'⏳ 等待下一輪對手',detail:`已晉級 ${roundName(advanced.roundIndex+1)}`};
       return {label:'⏳ 等待賽程',detail:'尚未進入可開打狀態'};
@@ -1904,14 +2155,14 @@
       if(!match){ body.innerHTML='<div class="py-16 text-center text-zinc-600"><div class="text-5xl mb-3">⌛</div><div class="font-black">等待賽事長派台</div><div class="text-xs mt-2">畫面會自動更新</div></div>'; }
       else {
         const p1=playerById(match.p1Id),p2=playerById(match.p2Id);
-        const meta=document.createElement('div'); meta.className='flex justify-between text-xs text-zinc-500 mb-4'; meta.innerHTML=`<span>${match.id}｜${roundName(match.roundIndex)}</span><span class="match-clock font-mono text-rose-300" data-started="${match.startedAt||''}">${elapsedLabel(match.startedAt)}</span>`; body.appendChild(meta);
+        const meta=document.createElement('div'); meta.className='flex justify-between text-xs text-zinc-500 mb-4'; meta.innerHTML=`<span>${match.id}｜${matchName(match)}</span><span class="match-clock font-mono text-rose-300" data-started="${match.startedAt||''}">${elapsedLabel(match.startedAt)}</span>`; body.appendChild(meta);
         body.appendChild(judgePlayerRow(tableId,1,p1)); const vs=document.createElement('div');vs.className='text-center text-2xl font-black text-zinc-600 my-3';vs.textContent='VS';body.appendChild(vs);body.appendChild(judgePlayerRow(tableId,2,p2));
         const acts=document.createElement('div');acts.className='grid grid-cols-1 md:grid-cols-2 gap-3 mt-5';const pending=cloud.pendingMatchIds?.has(match.id);
         [p1,p2].forEach((p,i)=>{const b=document.createElement('button');b.className=pending?'bg-zinc-800 text-zinc-500 rounded-xl py-4 text-base font-black':'bg-gradient-to-r from-amber-600 to-amber-400 hover:from-amber-500 text-black rounded-xl py-4 text-base font-black';b.textContent=pending?'⏳ 等待賽事長核發':`🏆 ${p?.name||'-'} 勝`;b.disabled=!!pending;b.onclick=()=>finishFromJudge(tableId,i+1);acts.appendChild(b)});body.appendChild(acts);
         const target=document.createElement('div');target.className='text-center text-[11px] text-zinc-600 mt-3';target.textContent=state.targetScore?`本賽事設定：先到 ${state.targetScore} 分`:'本賽事未限制目標分數';body.appendChild(target);
       }
       card.appendChild(body);panel.appendChild(card);
-      const wait=document.getElementById('judgeWaiting'); wait.innerHTML=''; getReadyMatches(false).slice(0,6).forEach((m,i)=>{const d=document.createElement('div');d.className='bg-zinc-900 border border-zinc-800 rounded-xl p-3';d.textContent=`${i+1}. ${playerById(m.p1Id)?.name} vs ${playerById(m.p2Id)?.name}`;wait.appendChild(d)}); if(!wait.children.length)wait.innerHTML='<div class="text-sm text-zinc-600">目前沒有候賽場次</div>';
+      const wait=document.getElementById('judgeWaiting'); wait.innerHTML=''; getReadyMatches(false).slice(0,6).forEach((m,i)=>{const d=document.createElement('div');d.className='bg-zinc-900 border border-zinc-800 rounded-xl p-3';d.textContent=`${i+1}. ${playerById(m.p1Id)?.name} vs ${playerById(m.p2Id)?.name}`;wait.appendChild(d)}); const jf=getChampionshipMatch();if(jf&&championshipBlockedByBronze(jf)&&jf.p1Id&&jf.p2Id){const d=document.createElement('div');d.className='bg-violet-950/20 border border-violet-900/60 rounded-xl p-3 text-violet-300';d.textContent=`🏆 冠軍戰壓軸等待：${playerById(jf.p1Id)?.name} vs ${playerById(jf.p2Id)?.name}`;wait.appendChild(d)} if(!wait.children.length)wait.innerHTML='<div class="text-sm text-zinc-600">目前沒有候賽場次</div>';
     }
 
     function judgePlayerRow(tableId,slot,player){
@@ -1934,9 +2185,9 @@
       document.getElementById('publicMeta').textContent=state.rounds.length?`${state.players.length} 人｜${state.tableCount} 台｜籤號 ${state.draftId||'-'}`:'尚未建立賽事';
       const all=state.rounds.flat();const actual=all.filter(m=>!m.autoAdvance&&m.p1Id!==BYE_ID&&m.p2Id!==BYE_ID);const completed=actual.filter(m=>m.winnerId).length;const pct=actual.length?Math.round(completed/actual.length*100):0;
       document.getElementById('publicProgressText').textContent=`${completed} / ${actual.length||0}（${pct}%）`;document.getElementById('publicProgressBar').style.width=`${pct}%`;
-      const champ=getChampion();const cb=document.getElementById('publicChampion');if(champ){cb.classList.remove('hidden');cb.innerHTML=`<div class="text-xs font-black text-amber-400 tracking-widest">🏆 GRAND CHAMPION</div><div class="text-4xl font-black gold-gradient-text mt-2"></div>`;cb.querySelector('.text-4xl').textContent=champ.name}else cb.classList.add('hidden');
-      const grid=document.getElementById('publicTableGrid');grid.innerHTML='';let live=0;state.tables.forEach(t=>{const m=t.currentMatchId?findMatch(t.currentMatchId):null;if(m)live++;const card=document.createElement('div');card.className=`bg-zinc-950 border rounded-2xl p-4 ${m?'border-rose-900/60 public-table-live':'border-zinc-800'}`;if(!m){card.innerHTML=`<div class="flex justify-between"><div class="font-black text-amber-300">${t.id} 號台</div><div class="text-xs ${t.enabled===false?'text-amber-400':'text-zinc-600'}">${t.enabled===false?'暫停':'等待中'}</div></div><div class="h-28 flex items-center justify-center text-zinc-700 text-sm">等待下一場</div>`}else{const p1=playerById(m.p1Id),p2=playerById(m.p2Id);card.innerHTML=`<div class="flex justify-between items-center"><div class="font-black text-amber-300">⚔️ ${t.id} 號台</div><div class="match-clock text-xs font-mono text-rose-300" data-started="${m.startedAt||''}">${elapsedLabel(m.startedAt)}</div></div><div class="mt-5 text-center text-xl font-black"></div><div class="text-center text-zinc-600 text-xs my-2">VS</div><div class="text-center text-xl font-black"></div><div class="text-center text-[10px] text-zinc-600 mt-4">${m.id}｜${roundName(m.roundIndex)}</div>`;const names=card.querySelectorAll('.text-xl');names[0].textContent=p1?.name||'-';names[1].textContent=p2?.name||'-'}grid.appendChild(card)});document.getElementById('publicLiveCount').textContent=`${live} 台進行中`;
-      const ready=getReadyMatches(false);document.getElementById('publicWaitingCount').textContent=`${ready.length} 場`;const wb=document.getElementById('publicWaiting');wb.innerHTML='';ready.slice(0,12).forEach((m,i)=>{const r=document.createElement('div');r.className='bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 flex justify-between gap-2';const left=document.createElement('div');left.className='font-bold text-sm';left.textContent=`${i+1}. ${playerById(m.p1Id)?.name} vs ${playerById(m.p2Id)?.name}`;const right=document.createElement('div');right.className='text-[10px] text-zinc-500';right.textContent=m.id;r.append(left,right);wb.appendChild(r)});if(!wb.children.length)wb.innerHTML='<div class="text-sm text-zinc-600 py-4 text-center">目前沒有候賽場次</div>';
+      const champ=getChampion();const cb=document.getElementById('publicChampion');if(champ){cb.classList.remove('hidden');cb.innerHTML=`<div class="text-xs font-black text-amber-400 tracking-widest">🏆 GRAND CHAMPION</div><div class="text-4xl font-black gold-gradient-text mt-2"></div>`;cb.querySelector('.text-4xl').textContent=champ.name}else cb.classList.add('hidden');renderPlacements();
+      const grid=document.getElementById('publicTableGrid');grid.innerHTML='';let live=0;state.tables.forEach(t=>{const m=t.currentMatchId?findMatch(t.currentMatchId):null;if(m)live++;const card=document.createElement('div');card.className=`bg-zinc-950 border rounded-2xl p-4 ${m?'border-rose-900/60 public-table-live':'border-zinc-800'}`;if(!m){card.innerHTML=`<div class="flex justify-between"><div class="font-black text-amber-300">${t.id} 號台</div><div class="text-xs ${t.enabled===false?'text-amber-400':'text-zinc-600'}">${t.enabled===false?'暫停':'等待中'}</div></div><div class="h-28 flex items-center justify-center text-zinc-700 text-sm">等待下一場</div>`}else{const p1=playerById(m.p1Id),p2=playerById(m.p2Id);card.innerHTML=`<div class="flex justify-between items-center"><div class="font-black text-amber-300">⚔️ ${t.id} 號台</div><div class="match-clock text-xs font-mono text-rose-300" data-started="${m.startedAt||''}">${elapsedLabel(m.startedAt)}</div></div><div class="mt-5 text-center text-xl font-black"></div><div class="text-center text-zinc-600 text-xs my-2">VS</div><div class="text-center text-xl font-black"></div><div class="text-center text-[10px] text-zinc-600 mt-4">${m.id}｜${matchName(m)}</div>`;const names=card.querySelectorAll('.text-xl');names[0].textContent=p1?.name||'-';names[1].textContent=p2?.name||'-'}grid.appendChild(card)});document.getElementById('publicLiveCount').textContent=`${live} 台進行中`;
+      const ready=getReadyMatches(false);const lockedFinal=getChampionshipMatch();const lockedFinalVisible=!!(lockedFinal&&championshipBlockedByBronze(lockedFinal)&&lockedFinal.p1Id&&lockedFinal.p2Id);document.getElementById('publicWaitingCount').textContent=`${ready.length} 場${lockedFinalVisible?'｜冠軍戰壓軸等待':''}`;const wb=document.getElementById('publicWaiting');wb.innerHTML='';ready.slice(0,12).forEach((m,i)=>{const r=document.createElement('div');r.className='bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 flex justify-between gap-2';const left=document.createElement('div');left.className='font-bold text-sm';left.textContent=`${i+1}. ${playerById(m.p1Id)?.name} vs ${playerById(m.p2Id)?.name}`;const right=document.createElement('div');right.className='text-[10px] text-zinc-500';right.textContent=m.placementType==='third'?'🥉 季軍戰':m.id;r.append(left,right);wb.appendChild(r)});if(lockedFinalVisible){const r=document.createElement('div');r.className='bg-violet-950/20 border border-violet-900/60 rounded-xl px-3 py-2 flex justify-between gap-2';const left=document.createElement('div');left.className='font-bold text-sm';left.textContent=`${playerById(lockedFinal.p1Id)?.name} vs ${playerById(lockedFinal.p2Id)?.name}`;const right=document.createElement('div');right.className='text-[10px] text-violet-300 font-black';right.textContent='🏆 冠軍戰｜季軍戰後開打';r.append(left,right);wb.appendChild(r)}if(!wb.children.length)wb.innerHTML='<div class="text-sm text-zinc-600 py-4 text-center">目前沒有候賽場次</div>';
       const rb=document.getElementById('publicRecentResults');rb.innerHTML='';all.filter(m=>m.winnerId&&!m.autoAdvance&&m.completedAt).sort((a,b)=>String(b.completedAt).localeCompare(String(a.completedAt))).slice(0,8).forEach(m=>{const w=playerById(m.winnerId),l=playerById(m.p1Id===m.winnerId?m.p2Id:m.p1Id),d=document.createElement('div');d.className='bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2';d.textContent=`🏆 ${w?.name} 勝 ${l?.name}${m.score1!==null&&m.score2!==null?` ${m.score1}:${m.score2}`:''}`;rb.appendChild(d)});if(!rb.children.length)rb.innerHTML='<div class="text-sm text-zinc-600">尚無正式賽果</div>';
       renderPlayerLookup();
       renderPublicTree();
@@ -1967,6 +2218,7 @@
       renderPublicView();
       renderDraftIntegrity();
       renderBracketSummaries();
+      renderPlacements();
       renderOnlinePanel();
       syncInputsFromState(false);
       applyViewMode(false);
@@ -2016,7 +2268,7 @@
           const p1 = playerById(match.p1Id), p2 = playerById(match.p2Id);
           const info = document.createElement('div');
           info.className = 'text-[10px] text-zinc-500 mb-3 flex justify-between';
-          info.innerHTML = `<span>${match.id} · ${roundName(match.roundIndex)}</span><span class="match-clock font-mono text-rose-300" data-started="${match.startedAt||''}">${elapsedLabel(match.startedAt)}</span>`;
+          info.innerHTML = `<span>${match.id} · ${matchName(match)}</span><span class="match-clock font-mono text-rose-300" data-started="${match.startedAt||''}">${elapsedLabel(match.startedAt)}</span>`;
           body.appendChild(info);
           body.appendChild(tablePlayerRow(table.id, 1, p1));
           const vs = document.createElement('div'); vs.className='text-center text-zinc-600 font-black text-xs my-2'; vs.textContent='VS'; body.appendChild(vs);
@@ -2044,22 +2296,28 @@
     function renderWaiting() {
       const list = document.getElementById('waitingList'); list.innerHTML='';
       const waiting = getWaitingMatchesIncludingHeld();
-      const activeCount=waiting.filter(m=>!m.held).length, heldCount=waiting.filter(m=>m.held).length;
-      document.getElementById('waitingCount').textContent = `${activeCount} 場候賽${heldCount?`｜${heldCount} 場暫緩`:''}`;
+      const blockedCount=waiting.filter(m=>championshipBlockedByBronze(m)).length;
+      const activeCount=waiting.filter(m=>!m.held&&!championshipBlockedByBronze(m)).length, heldCount=waiting.filter(m=>m.held&&!championshipBlockedByBronze(m)).length;
+      document.getElementById('waitingCount').textContent = `${activeCount} 場候賽${heldCount?`｜${heldCount} 場暫緩`:''}${blockedCount?`｜${blockedCount} 場壓軸等待`:''}`;
       if (!waiting.length) {
         list.innerHTML='<div class="text-sm text-zinc-600 py-5 text-center">目前沒有等待派台的場次</div>'; return;
       }
       waiting.slice(0,20).forEach((m,idx)=>{
         const p1=playerById(m.p1Id), p2=playerById(m.p2Id);
-        const row=document.createElement('div'); row.className=`border rounded-xl px-3 py-2 flex flex-wrap justify-between gap-3 items-center ${m.held?'bg-amber-950/20 border-amber-900/60':'bg-zinc-900 border-zinc-800'}`;
+        const blocked=championshipBlockedByBronze(m);
+        const row=document.createElement('div'); row.className=`border rounded-xl px-3 py-2 flex flex-wrap justify-between gap-3 items-center ${blocked?'bg-violet-950/20 border-violet-900/60':(m.held?'bg-amber-950/20 border-amber-900/60':'bg-zinc-900 border-zinc-800')}`;
         const text=document.createElement('div'); text.className='min-w-0 flex-1';
         const main=document.createElement('div'); main.className='text-sm font-bold truncate'; main.textContent=`${p1?.name}  vs  ${p2?.name}`;
-        const sub=document.createElement('div'); sub.className='text-[10px] text-zinc-500 mt-0.5'; sub.textContent=`${m.held?'暫緩':'候賽'}｜${m.id}｜${roundName(m.roundIndex)}`;
+        const sub=document.createElement('div'); sub.className=`text-[10px] mt-0.5 ${blocked?'text-violet-300':'text-zinc-500'}`; sub.textContent=blocked?`🏆 壓軸等待｜季軍戰完成後開打｜${m.id}`:`${m.held?'暫緩':'候賽'}｜${m.id}｜${matchName(m)}`;
         text.append(main,sub); row.appendChild(text);
         const acts=document.createElement('div');acts.className='flex gap-1 items-center';
-        const hold=document.createElement('button');hold.className=`text-[10px] border rounded-lg px-2 py-1.5 ${m.held?'border-emerald-800 text-emerald-300':'border-amber-900 text-amber-300'}`;hold.textContent=m.held?'恢復':'暫緩';hold.onclick=()=>toggleMatchHold(m.id);acts.appendChild(hold);
-        const call=document.createElement('button');call.className='text-[10px] border border-zinc-700 rounded-lg px-2 py-1.5 text-zinc-300';call.textContent='🔊 準備';call.onclick=()=>announceMatch(m.id,null,true);acts.appendChild(call);
-        const empties=state.tables.filter(t=>t.enabled!==false&&!t.currentMatchId);if(!m.held&&empties.length){const sel=document.createElement('select');sel.className='bg-black border border-zinc-700 rounded-lg px-1 py-1.5 text-[10px]';empties.forEach(t=>{const o=document.createElement('option');o.value=t.id;o.textContent=`${t.id}號台`;sel.appendChild(o)});const assign=document.createElement('button');assign.className='text-[10px] bg-sky-950 border border-sky-800 text-sky-300 rounded-lg px-2 py-1.5';assign.textContent='派台';assign.onclick=()=>manualAssignMatch(m.id,sel.value);acts.append(sel,assign)}
+        if(blocked){
+          const badge=document.createElement('span');badge.className='text-[10px] border border-violet-800 text-violet-300 rounded-lg px-2 py-1.5 font-black';badge.textContent='🔒 等待季軍戰';acts.appendChild(badge);
+        } else {
+          const hold=document.createElement('button');hold.className=`text-[10px] border rounded-lg px-2 py-1.5 ${m.held?'border-emerald-800 text-emerald-300':'border-amber-900 text-amber-300'}`;hold.textContent=m.held?'恢復':'暫緩';hold.onclick=()=>toggleMatchHold(m.id);acts.appendChild(hold);
+          const call=document.createElement('button');call.className='text-[10px] border border-zinc-700 rounded-lg px-2 py-1.5 text-zinc-300';call.textContent='🔊 準備';call.onclick=()=>announceMatch(m.id,null,true);acts.appendChild(call);
+          const empties=state.tables.filter(t=>t.enabled!==false&&!t.currentMatchId);if(!m.held&&empties.length){const sel=document.createElement('select');sel.className='bg-black border border-zinc-700 rounded-lg px-1 py-1.5 text-[10px]';empties.forEach(t=>{const o=document.createElement('option');o.value=t.id;o.textContent=`${t.id}號台`;sel.appendChild(o)});const assign=document.createElement('button');assign.className='text-[10px] bg-sky-950 border border-sky-800 text-sky-300 rounded-lg px-2 py-1.5';assign.textContent='派台';assign.onclick=()=>manualAssignMatch(m.id,sel.value);acts.append(sel,assign)}
+        }
         row.appendChild(acts); list.appendChild(row);
       });
     }
@@ -2073,14 +2331,15 @@
         const row=document.createElement('div'); row.className='bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2';
         const score=(m.score1!==null&&m.score2!==null)?` ${m.score1}:${m.score2}`:'';
         row.innerHTML=`<div class="text-sm"><span class="text-emerald-300 font-black"></span></div>`;
-        row.querySelector('div').textContent=`🏆 ${winner?.name} 勝 ${loser?.name}${score}`;
-        const sub=document.createElement('div'); sub.className='text-[10px] text-zinc-500 mt-0.5'; sub.textContent=`${m.id}｜${roundName(m.roundIndex)}${m.completedTableId?`｜${m.completedTableId}號台`:''}${m.durationSeconds!==null&&m.durationSeconds!==undefined?`｜${formatDuration(m.durationSeconds)}`:''}｜${m.completedAt}`; row.appendChild(sub); box.appendChild(row);
+        row.querySelector('div').textContent=`${m.placementType==='third'?'🥉':'🏆'} ${winner?.name} 勝 ${loser?.name}${score}`;
+        const sub=document.createElement('div'); sub.className='text-[10px] text-zinc-500 mt-0.5'; sub.textContent=`${m.id}｜${matchName(m)}${m.completedTableId?`｜${m.completedTableId}號台`:''}${m.durationSeconds!==null&&m.durationSeconds!==undefined?`｜${formatDuration(m.durationSeconds)}`:''}｜${m.completedAt}`; row.appendChild(sub); box.appendChild(row);
       });
     }
 
     function roundName(r) {
       if (!state.rounds.length) return `第 ${r+1} 輪`;
-      const remaining = state.rounds[r].length * 2;
+      const size = Number(state.bracketSize) || 0;
+      const remaining = size ? Math.max(2, Math.floor(size / Math.pow(2, r))) : 0;
       if (remaining === 2) return '總決賽';
       if (remaining === 4) return '準決賽';
       if (remaining === 8) return '8 強';
@@ -2096,12 +2355,13 @@
       if (!state.rounds.length) { container.innerHTML='<div class="text-zinc-600 text-sm py-16">尚未建立對戰樹</div>'; return; }
       state.rounds.forEach((round,rIdx)=>{
         const col=document.createElement('div'); col.className='round-column';
-        const title=document.createElement('div'); title.className='sticky top-0 z-10 text-center text-xs font-black text-amber-500 tracking-widest mb-2 uppercase bg-zinc-950/95 py-2'; title.textContent=roundName(rIdx); col.appendChild(title);
+        const title=document.createElement('div'); title.className='sticky top-0 z-10 text-center text-xs font-black text-amber-500 tracking-widest mb-2 uppercase bg-zinc-950/95 py-2'; title.textContent=(rIdx===state.rounds.length-1 && round.some(m=>m.placementType==='third'))?'總決賽／季軍戰':roundName(rIdx); col.appendChild(title);
         let hiddenByeCount=0;
         round.forEach((match,mIdx)=>{
           if(shouldHideByeMatch(match)){hiddenByeCount++;return;}
           const card=document.createElement('div'); card.className=`match-card bg-zinc-900 border rounded-xl p-2 flex flex-col gap-1.5 shadow-xl ${match.tableId?'border-rose-700/70':match.winnerId?'border-emerald-900/60':'border-zinc-800'}`;
-          const meta=document.createElement('div'); meta.className='flex justify-between text-[9px] text-zinc-600 px-1'; meta.textContent=match.id;
+          const meta=document.createElement('div'); meta.className='flex justify-between text-[9px] text-zinc-600 px-1';
+          meta.textContent=match.placementType==='third'?'🥉 季軍戰':match.id;
           if(match.tableId){ const t=document.createElement('span'); t.textContent=`${match.tableId}號台`; t.className='text-rose-300 font-black'; meta.appendChild(t); }
           card.appendChild(meta);
           card.appendChild(createPlayerButton(match,1,rIdx,mIdx));
@@ -2145,6 +2405,7 @@
       document.getElementById('tableCountInput').value=String(state.tableCount||4);
       document.getElementById('seedCountInput').value=String(state.seedCount||0);
       document.getElementById('targetScoreInput').value=String(state.targetScore ?? 4);
+      const third=document.getElementById('thirdPlaceEnabledInput');if(third)third.checked=state.thirdPlaceEnabled!==false;
       const smart=document.getElementById('smartByeDisplayInput');if(smart)smart.checked=state.smartByeDisplay!==false;
       const th=document.getElementById('titleApplyHint');if(th){th.textContent='目前標題已套用';th.className='text-[10px] text-zinc-600 mt-1';}
       document.getElementById('autoDispatchToggle').checked=state.autoDispatch!==false;
@@ -2248,7 +2509,7 @@
       const rows=[['場次','輪次','選手1','選手2','比分1','比分2','勝者','戰鬥台','耗時秒數','完成時間']];
       state.rounds.forEach(round=>round.forEach(m=>{
         if(m.autoAdvance) return;
-        rows.push([m.id,roundName(m.roundIndex),playerById(m.p1Id)?.name||'',playerById(m.p2Id)?.name||'',m.score1??'',m.score2??'',playerById(m.winnerId)?.name||'',m.completedTableId||'',m.durationSeconds??'',m.completedAt||'']);
+        rows.push([m.id,matchName(m),playerById(m.p1Id)?.name||'',playerById(m.p2Id)?.name||'',m.score1??'',m.score2??'',playerById(m.winnerId)?.name||'',m.completedTableId||'',m.durationSeconds??'',m.completedAt||'']);
       }));
       const csv='\uFEFF'+rows.map(r=>r.map(escapeCsv).join(',')).join('\r\n');
       downloadBlob(new Blob([csv],{type:'text/csv;charset=utf-8'}),`${sanitizeFilename(state.title)}-賽果.csv`);
